@@ -6,13 +6,14 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { CaptionCard } from '@/components/captions/CaptionCard';
-import { AppText, Button, Chip, EmptyState, Screen, ScreenHeader, TextField } from '@/components/ui';
+import { AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, TextField } from '@/components/ui';
 import { useSettings } from '@/data/settings';
 import { AnalysisError, formatUsd, getClaudeModel } from '@/features/analysis/claude';
 import { analysisRepository, useAnalysis, type AnalysisRecord } from '@/features/analysis/repository';
 import { generateCaptions } from '@/features/captions/generate';
 import { CAPTION_LANGUAGES, type CaptionLanguage } from '@/features/captions/types';
-import { useFavorites } from '@/features/profile/repository';
+import { CAPTION_TONE_OPTIONS } from '@/features/profile/options';
+import { profileRepository, useFavorites, useProfile } from '@/features/profile/repository';
 import { usageRepository } from '@/features/usage/repository';
 import { haptics } from '@/lib/haptics';
 import { colors, motion, radii, spacing } from '@/theme';
@@ -39,6 +40,8 @@ const NO_SONG = '__none';
 function Captions({ record }: { record: AnalysisRecord }) {
   const { settings, loaded } = useSettings();
   const { keys: favoriteKeys } = useFavorites();
+  const { profile } = useProfile();
+  const hasStyle = !!profile?.age || !!profile?.captionTones?.length;
   const songs = record.recommendations?.songs ?? [];
   const set = record.captions;
 
@@ -69,6 +72,7 @@ function Captions({ record }: { record: AnalysisRecord }) {
           song: songs.find((s) => s.key === songKey) ?? null,
           keywords,
           language,
+          profile: await profileRepository.getProfile(),
           onUsage: (usage) => usageRepository.log(record.id, 'captions', usage).catch(() => {}),
         },
         c.signal,
@@ -151,6 +155,24 @@ function Captions({ record }: { record: AnalysisRecord }) {
           hint="Ort, Datum, Namen oder ein Gedanke – Claude erfindet nichts dazu."
         />
 
+        <Card
+          onPress={() => router.push('/taste-profile')}
+          accessibilityLabel="Alter und Stil im Profil angeben"
+          style={styles.styleRow}>
+          <Feather name="user" size={16} color={colors.accent} />
+          <View style={styles.flex}>
+            <AppText variant="callout">{hasStyle ? 'Dein Stil' : 'Alter & Stil angeben'}</AppText>
+            <AppText variant="caption" tone="tertiary" numberOfLines={2}>
+              {hasStyle
+                ? [profile?.age ? `${profile.age} Jahre` : null, ...(profile?.captionTones ?? []).map((t) => CAPTION_TONE_OPTIONS.find((o) => o.id === t)?.label)]
+                    .filter(Boolean)
+                    .join(' · ')
+                : 'Damit die Texte so klingen, wie du schreibst – im Profil, Schritt 6.'}
+            </AppText>
+          </View>
+          <Feather name="chevron-right" size={16} color={colors.textTertiary} />
+        </Card>
+
         <View style={styles.group}>
           <AppText variant="callout" tone="secondary">
             Sprache
@@ -220,6 +242,7 @@ const styles = StyleSheet.create({
   },
   options: { gap: spacing.xl },
   group: { gap: spacing.sm },
+  styleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   list: { gap: spacing.md },
   progress: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xxxl },

@@ -5,7 +5,9 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Chip, PressableScale, Screen, ScreenHeader, TextField } from '@/components/ui';
 import {
+  CAPTION_TONE_OPTIONS,
   DECADE_OPTIONS,
+  EMOJI_OPTIONS,
   DISCOVERY_OPTIONS,
   GENRE_OPTIONS,
   LANGUAGE_OPTIONS,
@@ -34,6 +36,7 @@ function ProfileEditor({ initial }: { initial: MusicProfile | null }) {
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [p, setP] = useState<MusicProfile>(initial ?? emptyProfile());
   const [artistDraft, setArtistDraft] = useState('');
+  const [ageText, setAgeText] = useState(initial?.age ? String(initial.age) : '');
   const [saving, setSaving] = useState(false);
   const isNew = !initial;
 
@@ -70,8 +73,10 @@ function ProfileEditor({ initial }: { initial: MusicProfile | null }) {
     setSaving(true);
     try {
       const pending = artistDraft.trim() ? artistDraft.split(',').map((a) => a.trim()).filter(Boolean) : [];
+      const age = Number.parseInt(ageText, 10);
       await profileRepository.saveProfile({
         ...p,
+        age: age >= 10 && age <= 99 ? age : null,
         favoriteArtists: [...new Set([...p.favoriteArtists, ...pending])].slice(0, 20),
       });
       haptics.success();
@@ -209,6 +214,45 @@ function ProfileEditor({ initial }: { initial: MusicProfile | null }) {
           autoCorrect
         />
       </Step>
+
+      <Step n={6} title="Über dich & deine Texte" hint="Optional. Damit Bildunterschriften so klingen, wie du schreibst.">
+        <TextField
+          label="Dein Alter"
+          placeholder="z. B. 20"
+          value={ageText}
+          onChangeText={(t) => setAgeText(t.replace(/[^0-9]/g, '').slice(0, 2))}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          maxLength={2}
+          style={styles.ageInput}
+        />
+        <AppText variant="overline" tone="tertiary" uppercase style={styles.subLabel}>
+          Stil deiner Bildunterschriften
+        </AppText>
+        <View style={styles.chips}>
+          {CAPTION_TONE_OPTIONS.map((t) => (
+            <Chip
+              key={t.id}
+              label={t.label}
+              selected={(p.captionTones ?? []).includes(t.id)}
+              onPress={() => set({ captionTones: toggle(p.captionTones ?? [], t.id) })}
+            />
+          ))}
+        </View>
+        <AppText variant="overline" tone="tertiary" uppercase style={styles.subLabel}>
+          Emojis
+        </AppText>
+        <View style={styles.chips}>
+          {EMOJI_OPTIONS.map((o) => (
+            <Chip
+              key={o.id}
+              label={o.label}
+              selected={(p.captionEmojis ?? 'any') === o.id}
+              onPress={() => set({ captionEmojis: o.id })}
+            />
+          ))}
+        </View>
+      </Step>
     </Screen>
   );
 }
@@ -284,6 +328,7 @@ const styles = StyleSheet.create({
   footer: { gap: spacing.xs },
   intro: { gap: spacing.sm },
   step: { gap: spacing.md },
+  ageInput: { width: 120 },
   stepHead: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
   stepNo: {
     width: 26,

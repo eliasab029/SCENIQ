@@ -6,6 +6,9 @@
 export type PopularityPreference = 'mainstream' | 'mixed' | 'niche';
 export type DiscoveryPreference = 'safe' | 'balanced' | 'adventurous';
 export type SongLanguage = 'de' | 'en' | 'other';
+/** How the person likes their story captions (added 27.12.) */
+export type CaptionTone = 'clean' | 'cool' | 'funny' | 'ironic' | 'aesthetic' | 'emotional';
+export type EmojiPreference = 'any' | 'yes' | 'no';
 
 export interface MusicProfile {
   schemaVersion: 2;
@@ -20,6 +23,10 @@ export interface MusicProfile {
   languages: SongLanguage[];
   /** Optional free text, e.g. "keine Schlager, gern Sachen mit Saxophon" */
   notes: string;
+  /** Optional, used so captions sound like the person (added 27.12.; older profiles lack it) */
+  age?: number | null;
+  captionTones?: CaptionTone[];
+  captionEmojis?: EmojiPreference;
   updatedAt: string;
 }
 

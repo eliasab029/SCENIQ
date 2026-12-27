@@ -9,7 +9,7 @@ export type CaptionApproach = 'minimal' | 'poetic' | 'personal' | 'playful' | 'm
 
 export const CAPTION_APPROACHES: Record<CaptionApproach, { label: string; hint: string }> = {
   minimal: { label: 'Minimal', hint: 'Ort, Datum oder ein einziges Wort' },
-  poetic: { label: 'Poetisch', hint: 'Tiefgründig, mit Bild im Kopf' },
+  poetic: { label: 'Tiefgründig', hint: 'Kurz, mit Hintergedanke' },
   personal: { label: 'Persönlich', hint: 'Der Moment in eigenen Worten' },
   playful: { label: 'Locker & witzig', hint: 'Mit einem Augenzwinkern' },
   music: { label: 'Mit Musikbezug', hint: 'Greift den Song oder den Sound auf' },

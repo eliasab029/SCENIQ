@@ -1,4 +1,4 @@
-import type { DiscoveryPreference, PopularityPreference, SongLanguage } from './types';
+import type { CaptionTone, DiscoveryPreference, EmojiPreference, PopularityPreference, SongLanguage } from './types';
 
 /** Genre chips for the profile editor. Labels are what Claude sees, so keep them clear. */
 export const GENRE_OPTIONS = [
@@ -49,4 +49,20 @@ export const LANGUAGE_OPTIONS: { id: SongLanguage; label: string }[] = [
   { id: 'de', label: 'Deutsch' },
   { id: 'en', label: 'Englisch' },
   { id: 'other', label: 'Andere Sprachen' },
+];
+
+/** Caption style chips – labels are what Claude sees. */
+export const CAPTION_TONE_OPTIONS: { id: CaptionTone; label: string }[] = [
+  { id: 'clean', label: 'Kurz & clean' },
+  { id: 'cool', label: 'Cool & lässig' },
+  { id: 'funny', label: 'Witzig' },
+  { id: 'ironic', label: 'Trocken / ironisch' },
+  { id: 'aesthetic', label: 'Ästhetisch' },
+  { id: 'emotional', label: 'Gefühlvoll' },
+];
+
+export const EMOJI_OPTIONS: { id: EmojiPreference; label: string }[] = [
+  { id: 'any', label: 'Egal' },
+  { id: 'yes', label: 'Gern ein Emoji' },
+  { id: 'no', label: 'Keine Emojis' },
 ];
