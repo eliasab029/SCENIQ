@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText, IconButton, PressableScale } from '@/components/ui';
 import { openSpotify } from '@/features/music/openSpotify';
-import { APPROACHES, type RecommendedSong } from '@/features/music/types';
+import { APPROACHES, SONG_SECTIONS, type RecommendedSong } from '@/features/music/types';
 import { profileRepository } from '@/features/profile/repository';
 import { FEEDBACK_LABELS, type FeedbackKind } from '@/features/profile/types';
 import { haptics } from '@/lib/haptics';
@@ -98,6 +98,16 @@ export function SongCard({
         {song.reason}
       </AppText>
 
+      {song.section ? (
+        <View style={styles.section} accessibilityLabel={`Stelle für die Story: ${SONG_SECTIONS[song.section]}`}>
+          <Feather name="scissors" size={14} color={colors.rose} style={styles.sectionIcon} />
+          <AppText variant="callout" tone="secondary" style={styles.flexText}>
+            <AppText variant="callout">Stelle für die Story: {SONG_SECTIONS[song.section]}</AppText>
+            {song.sectionNote ? ` – ${song.sectionNote}` : ''}
+          </AppText>
+        </View>
+      ) : null}
+
       <PressableScale
         onPress={() => openSpotify(song)}
         accessibilityLabel={`${song.title} in Spotify suchen`}
@@ -155,6 +165,16 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
   },
   coverEmpty: { alignItems: 'center', justifyContent: 'center' },
+  section: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    alignItems: 'flex-start',
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.sm,
+    backgroundColor: colors.roseSoft,
+  },
+  sectionIcon: { marginTop: 2 },
   heartOn: { backgroundColor: colors.roseSoft, borderColor: colors.rose },
   spotify: {
     flexDirection: 'row',

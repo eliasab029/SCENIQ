@@ -21,6 +21,19 @@ export const APPROACHES: Record<Approach, { label: string; hint: string }> = {
 
 export const APPROACH_IDS = Object.keys(APPROACHES) as Approach[];
 
+/** Which part of the song to use in the story (Instagram lets you pick the excerpt). */
+export type SongSection = 'intro' | 'verse' | 'pre_chorus' | 'chorus' | 'bridge' | 'drop' | 'outro';
+export const SONG_SECTIONS: Record<SongSection, string> = {
+  intro: 'Intro',
+  verse: 'Strophe',
+  pre_chorus: 'Vor dem Refrain',
+  chorus: 'Refrain',
+  bridge: 'Bridge',
+  drop: 'Drop',
+  outro: 'Outro',
+};
+export const SONG_SECTION_IDS = Object.keys(SONG_SECTIONS) as SongSection[];
+
 export type VerificationSource = 'itunes' | 'deezer' | 'musicbrainz';
 
 export interface RecommendedSong {
@@ -38,6 +51,9 @@ export interface RecommendedSong {
   /** Claude's part */
   approach: Approach;
   reason: string;
+  /** Suggested excerpt for the story (added 27.12.; older sets lack it) */
+  section?: SongSection;
+  sectionNote?: string;
 }
 
 export interface RecommendationSet {
