@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
+import { AnalysisRow } from '@/components/analysis/AnalysisRow';
 import { Logo } from '@/components/brand/Logo';
 import {
   AppText,
@@ -14,6 +15,7 @@ import {
   Screen,
   SectionHeader,
 } from '@/components/ui';
+import { useAnalyses } from '@/features/analysis/repository';
 import { colors, fonts, gradients, motion, radii, shadows, spacing } from '@/theme';
 
 function greeting(date = new Date()): string {
@@ -28,6 +30,8 @@ function greeting(date = new Date()): string {
 const enter = (i: number) => FadeInDown.duration(motion.slow).delay(i * motion.stagger);
 
 export default function HomeScreen() {
+  const { records, loading } = useAnalyses();
+
   return (
     <Screen withTabBar>
       <Animated.View entering={enter(0)} style={styles.header}>
@@ -89,12 +93,24 @@ export default function HomeScreen() {
       </Animated.View>
 
       <Animated.View entering={enter(4)} style={styles.section}>
-        <SectionHeader title="Letzte Analysen" />
-        <EmptyState
-          icon="clock"
-          title="Noch keine Analysen"
-          message="Deine analysierten Fotos und Empfehlungen erscheinen hier."
+        <SectionHeader
+          title="Letzte Analysen"
+          actionLabel={records.length > 3 ? 'Alle' : undefined}
+          onAction={records.length > 3 ? () => router.push('/history') : undefined}
         />
+        {loading ? null : records.length === 0 ? (
+          <EmptyState
+            icon="clock"
+            title="Noch keine Analysen"
+            message="Deine analysierten Fotos und Empfehlungen erscheinen hier."
+          />
+        ) : (
+          <View style={styles.list}>
+            {records.slice(0, 3).map((r) => (
+              <AnalysisRow key={r.id} record={r} />
+            ))}
+          </View>
+        )}
       </Animated.View>
     </Screen>
   );
@@ -149,4 +165,5 @@ const styles = StyleSheet.create({
   quickRow: { flexDirection: 'row', gap: spacing.md },
   quickCard: { flex: 1, gap: spacing.xs + 2 },
   section: { gap: spacing.lg },
+  list: { gap: spacing.md },
 });

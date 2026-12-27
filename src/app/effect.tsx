@@ -1,17 +1,22 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { AppText, Button, Chip, PressableScale, Screen, ScreenHeader, StatusPill } from '@/components/ui';
+import { AppText, Button, Chip, PressableScale, Screen, ScreenHeader, TextField } from '@/components/ui';
+import { useSettings } from '@/data/settings';
+import { getClaudeModel } from '@/features/analysis/claude';
 import { draftStore, useAnalysisDraft } from '@/features/analysis/draft';
 import { STORY_EFFECTS, SURPRISE_EFFECT, getEffect, type EffectId } from '@/features/effects/effects';
 import { haptics } from '@/lib/haptics';
 import { colors, motion, radii, spacing } from '@/theme';
 
 export default function EffectScreen() {
-  const { image, effect } = useAnalysisDraft();
+  const { image, effect, context } = useAnalysisDraft();
+  const { settings, loaded } = useSettings();
+  const hasKey = settings.claudeApiKey.length > 0;
+  const model = getClaudeModel(settings.claudeModel);
 
   // Deep link / reload without a photo → back to upload
   if (!image) return <Redirect href="/upload" />;
@@ -28,8 +33,34 @@ export default function EffectScreen() {
     <Screen
       footer={
         <View style={styles.footer}>
-          <Button label="Analyse starten" size="lg" icon="zap" fullWidth disabled />
-          <StatusPill status="planned" label="Bildanalyse folgt in Phase 4" style={styles.footerNote} />
+          {hasKey || !loaded ? (
+            <>
+              <Button
+                label="Analyse starten"
+                size="lg"
+                icon="zap"
+                fullWidth
+                disabled={!loaded}
+                onPress={() => router.push('/analyze')}
+              />
+              <AppText variant="caption" tone="tertiary" align="center">
+                Analyse mit Claude {model.label} · {model.costHint}
+              </AppText>
+            </>
+          ) : (
+            <>
+              <Button
+                label="API-Key einrichten"
+                size="lg"
+                icon="key"
+                fullWidth
+                onPress={() => router.push('/settings')}
+              />
+              <AppText variant="caption" tone="tertiary" align="center">
+                Für die Bildanalyse brauchst du einmalig einen Claude-API-Key.
+              </AppText>
+            </>
+          )}
         </View>
       }>
       <ScreenHeader title="Wirkung" />
@@ -81,6 +112,20 @@ export default function EffectScreen() {
           </AppText>
         </Animated.View>
       ) : null}
+
+      <Animated.View entering={FadeInDown.duration(motion.slow).delay(motion.stagger * 3)}>
+        <TextField
+          label="Anlass (optional)"
+          placeholder="z. B. Geburtstag mit Freunden, erster Urlaubstag …"
+          value={context}
+          onChangeText={(t) => draftStore.setContext(t)}
+          maxLength={300}
+          autoCapitalize="sentences"
+          autoCorrect
+          returnKeyType="done"
+          hint="Hilft der KI, die Situation richtig einzuordnen."
+        />
+      </Animated.View>
     </Screen>
   );
 }
@@ -111,5 +156,4 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   flex: { flex: 1 },
   footer: { gap: spacing.md },
-  footerNote: { alignSelf: 'center' },
 });

@@ -8,6 +8,7 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
 import { AppText, Button, PressableScale, Screen, ScreenHeader } from '@/components/ui';
 import { draftStore, useAnalysisDraft } from '@/features/analysis/draft';
+import { showMessage } from '@/lib/confirm';
 import { haptics } from '@/lib/haptics';
 import { colors, layout, motion, radii, spacing } from '@/theme';
 
@@ -34,7 +35,7 @@ export default function UploadScreen() {
     try {
       handleResult(await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS));
     } catch {
-      Alert.alert('Galerie nicht verfügbar', 'Das Foto konnte nicht geladen werden. Bitte versuche es erneut.');
+      showMessage('Galerie nicht verfügbar', 'Das Foto konnte nicht geladen werden. Bitte versuche es erneut.');
     } finally {
       setBusy(null);
     }
@@ -57,7 +58,7 @@ export default function UploadScreen() {
       }
       handleResult(await ImagePicker.launchCameraAsync(PICKER_OPTIONS));
     } catch {
-      Alert.alert('Kamera nicht verfügbar', 'Auf diesem Gerät kann gerade kein Foto aufgenommen werden.');
+      showMessage('Kamera nicht verfügbar', 'Auf diesem Gerät kann gerade kein Foto aufgenommen werden.');
     } finally {
       setBusy(null);
     }
@@ -103,7 +104,7 @@ export default function UploadScreen() {
               Welches Foto wird deine Story?
             </AppText>
             <AppText variant="callout" tone="secondary" align="center" style={styles.dropHint}>
-              JPG, PNG oder HEIC. Dein Foto bleibt auf deinem Gerät.
+              JPG, PNG oder HEIC. Zur Analyse wird eine verkleinerte Kopie an Claude geschickt.
             </AppText>
           </PressableScale>
 

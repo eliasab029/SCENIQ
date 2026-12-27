@@ -1,17 +1,21 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { DEFAULT_CLAUDE_MODEL, getClaudeModel, type ClaudeModelId } from '@/features/analysis/claude';
+
 /**
- * Simple app settings, persisted with AsyncStorage.
+ * Simple app settings, persisted with AsyncStorage (localStorage on web) – only on this device.
  * (Structured data like analyses and the music profile lives in the document store, see data/store.)
  */
 export interface AppSettings {
-  /** Use the rule-based demo analysis instead of the on-device AI. UI toggle is added in Phase 4. */
-  forceDemoMode: boolean;
+  /** The user's own Anthropic API key. Stored only on this device, never in code or repo. */
+  claudeApiKey: string;
+  claudeModel: ClaudeModelId;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  forceDemoMode: false,
+  claudeApiKey: '',
+  claudeModel: DEFAULT_CLAUDE_MODEL,
 };
 
 const STORAGE_KEY = 'sceniq.settings.v2';
@@ -31,7 +35,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
-        if (raw) setSettings({ ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<AppSettings>) });
+        if (!raw) return;
+        const saved = JSON.parse(raw) as Partial<AppSettings>;
+        setSettings({
+          claudeApiKey: typeof saved.claudeApiKey === 'string' ? saved.claudeApiKey : '',
+          claudeModel: getClaudeModel(saved.claudeModel).id,
+        });
       })
       .catch(() => {
         /* corrupt or unavailable storage → keep defaults */

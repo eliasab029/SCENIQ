@@ -3,9 +3,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { LogoMark } from '@/components/brand/Logo';
 import { AppText, Card, ListRow, Screen, SectionHeader } from '@/components/ui';
+import { useSettings } from '@/data/settings';
+import { getClaudeModel } from '@/features/analysis/claude';
 import { colors, spacing } from '@/theme';
 
 export default function ProfileScreen() {
+  const { settings } = useSettings();
   return (
     <Screen withTabBar>
       <AppText variant="display">Profil</AppText>
@@ -39,7 +42,16 @@ export default function ProfileScreen() {
       <View style={styles.section}>
         <SectionHeader title="App" />
         <Card padded={false}>
-          <ListRow icon="cpu" title="Bild-KI" subtitle="Läuft auf deinem Gerät" plannedPhase={4} />
+          <ListRow
+            icon="cpu"
+            title="Bild-KI"
+            subtitle={
+              settings.claudeApiKey
+                ? `Claude ${getClaudeModel(settings.claudeModel).label} · eingerichtet`
+                : 'Claude · API-Key fehlt noch'
+            }
+            onPress={() => router.push('/settings')}
+          />
           <Divider />
           <ListRow icon="settings" title="Einstellungen" onPress={() => router.push('/settings')} />
         </Card>

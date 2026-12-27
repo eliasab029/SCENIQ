@@ -15,6 +15,16 @@ SCENIQ ist eine **Web-App für den Handy-Browser**: Link öffnen, fertig. Es mus
    - **iPhone (Safari):** unten auf „Teilen“ tippen → „Zum Home-Bildschirm“
    - **Android (Chrome):** oben rechts ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“
 
+## Bildanalyse einrichten (einmalig)
+
+SCENIQ lässt Fotos von **Claude** (Anthropic) analysieren. Dafür brauchst du einen eigenen API-Key:
+
+1. Auf <https://platform.claude.com> ein Konto anlegen und ein kleines Guthaben aufladen (z. B. 5 $). Mehr als das Guthaben kann nicht abgebucht werden.
+2. Einen API-Key erstellen und kopieren.
+3. In SCENIQ: **Einstellungen → API-Key** einfügen → „Speichern & prüfen“.
+
+Der Key wird nur auf deinem Handy gespeichert, nie im Code oder bei GitHub. Eine Analyse kostet je nach Modell ca. 0,1–3 Cent; die geschätzten Kosten stehen unter jedem Ergebnis.
+
 ## Wie die App online kommt
 
 Die App liegt kostenlos auf **GitHub Pages**. Bei jeder Änderung am Code baut GitHub sie automatisch neu und veröffentlicht sie (`.github/workflows/deploy-web.yml`).

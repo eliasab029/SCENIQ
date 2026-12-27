@@ -5,14 +5,16 @@ import type { EffectId } from '@/features/effects/effects';
 /**
  * In-memory state of the analysis currently being set up (photo → effect → analyze).
  * Kept out of the URL because image URIs can be very long (data URIs on web).
- * Not persisted: a finished analysis is saved to SQLite (Phase 3).
+ * Not persisted: a finished analysis is saved via analysis/repository.
  */
 export interface AnalysisDraft {
   image: { uri: string; width: number; height: number } | null;
   effect: EffectId | null;
+  /** Optional occasion typed by the user, e.g. "Geburtstag mit Freunden" */
+  context: string;
 }
 
-let draft: AnalysisDraft = { image: null, effect: null };
+let draft: AnalysisDraft = { image: null, effect: null, context: '' };
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -29,8 +31,12 @@ export const draftStore = {
     draft = { ...draft, effect };
     emit();
   },
+  setContext(context: string) {
+    draft = { ...draft, context };
+    emit();
+  },
   reset() {
-    draft = { image: null, effect: null };
+    draft = { image: null, effect: null, context: '' };
     emit();
   },
   subscribe(listener: () => void) {
