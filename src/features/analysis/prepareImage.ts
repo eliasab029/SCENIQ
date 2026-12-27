@@ -8,6 +8,8 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
  */
 const ANALYSIS_EDGE = 1200;
 const THUMB_EDGE = 360;
+/** Sharp copy kept on the device for the finished story image (1080 × 1920) */
+const STORY_EDGE = 1920;
 
 export interface PreparedImage {
   /** JPEG base64 without data-URI prefix, for the API */
@@ -16,6 +18,8 @@ export interface PreparedImage {
   thumbnail: string;
   width: number;
   height: number;
+  /** Larger JPEG data URI for the story image (stored separately, never sent to Claude) */
+  story: string;
 }
 
 async function render(uri: string, width: number, height: number, edge: number, compress: number) {
@@ -37,10 +41,18 @@ async function render(uri: string, width: number, height: number, edge: number, 
 export async function prepareImage(image: { uri: string; width: number; height: number }): Promise<PreparedImage> {
   const main = await render(image.uri, image.width, image.height, ANALYSIS_EDGE, 0.85);
   const thumb = await render(image.uri, image.width, image.height, THUMB_EDGE, 0.7);
+  const story = await render(image.uri, image.width, image.height, STORY_EDGE, 0.85);
   return {
+    story: `data:image/jpeg;base64,${story.base64}`,
     base64: main.base64,
     thumbnail: `data:image/jpeg;base64,${thumb.base64}`,
     width: main.width,
     height: main.height,
   };
+}
+
+/** Only the large copy – used when an older analysis gets its photo again for the story image. */
+export async function prepareStoryPhoto(image: { uri: string; width: number; height: number }): Promise<string> {
+  const story = await render(image.uri, image.width, image.height, STORY_EDGE, 0.85);
+  return `data:image/jpeg;base64,${story.base64}`;
 }

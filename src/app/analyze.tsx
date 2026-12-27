@@ -17,6 +17,7 @@ import { useSettings } from '@/data/settings';
 import { AnalysisError, analyzeWithClaude, getClaudeModel } from '@/features/analysis/claude';
 import { draftStore, useAnalysisDraft } from '@/features/analysis/draft';
 import { prepareImage } from '@/features/analysis/prepareImage';
+import { photoRepository } from '@/features/analysis/photos';
 import { analysisRepository, newAnalysisId } from '@/features/analysis/repository';
 import { usageRepository } from '@/features/usage/repository';
 import { haptics } from '@/lib/haptics';
@@ -84,6 +85,8 @@ export default function AnalyzeScreen() {
           edited: false,
           usage: result.usage,
         });
+        // Sharp copy for the story image – optional, the analysis works without it.
+        await photoRepository.put(id, prepared.story).catch(() => {});
         haptics.success();
         setPhase({ step: 'done' });
         // Upload and effect screens are done: "back" from the result goes straight to the menu.

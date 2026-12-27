@@ -48,10 +48,12 @@ export const analysisRepository = {
   },
   async remove(id: string) {
     await store.remove('analyses', id);
+    await store.remove('photos', id).catch(() => {});
     emit();
   },
   async clear() {
     await store.clear('analyses');
+    await store.clear('photos').catch(() => {});
     emit();
   },
   subscribe(listener: () => void) {

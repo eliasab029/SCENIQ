@@ -214,7 +214,7 @@ function Captions({ record }: { record: AnalysisRecord }) {
           <View style={styles.list}>
             {set.captions.map((c, i) => (
               <Animated.View key={`${set.createdAt}-${c.approach}`} entering={FadeInDown.duration(motion.slow).delay(i * motion.stagger)}>
-                <CaptionCard caption={c} index={i} thumbnail={record.thumbnail} />
+                <CaptionCard caption={c} index={i} thumbnail={record.thumbnail} analysisId={record.id} />
               </Animated.View>
             ))}
           </View>

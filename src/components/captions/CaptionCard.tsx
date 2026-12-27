@@ -1,24 +1,37 @@
-import { Feather } from '@expo/vector-icons';
-import * as Clipboard from 'expo-clipboard';
-import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Feather } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
+import { useEffect, useState } from "react";
+import { StyleSheet, View } from "react-native";
 
-import { AppText, Button } from '@/components/ui';
+import { AppText, Button } from "@/components/ui";
 import {
   CAPTION_APPROACHES,
   CAPTION_FONTS,
   CAPTION_POSITIONS,
   CAPTION_SIZES,
   type Caption,
-} from '@/features/captions/types';
-import { haptics } from '@/lib/haptics';
-import { colors, radii, spacing } from '@/theme';
+} from "@/features/captions/types";
+import { storyImageSupported } from "@/features/captions/storyImage";
+import { haptics } from "@/lib/haptics";
+import { colors, radii, spacing } from "@/theme";
 
-import { StoryPreview } from './StoryPreview';
+import { StoryImageSheet } from "./StoryImageSheet";
+import { StoryPreview } from "./StoryPreview";
 
-export function CaptionCard({ caption, index, thumbnail }: { caption: Caption; index: number; thumbnail: string }) {
+export function CaptionCard({
+  caption,
+  index,
+  thumbnail,
+  analysisId,
+}: {
+  caption: Caption;
+  index: number;
+  thumbnail: string;
+  analysisId: string;
+}) {
   const approach = CAPTION_APPROACHES[caption.approach];
-  const [copied, setCopied] = useState<'ok' | 'failed' | null>(null);
+  const [storyOpen, setStoryOpen] = useState(false);
+  const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
 
   useEffect(() => {
     if (!copied) return;
@@ -29,18 +42,18 @@ export function CaptionCard({ caption, index, thumbnail }: { caption: Caption; i
   const copy = async () => {
     try {
       const ok = await Clipboard.setStringAsync(caption.text);
-      if (ok === false) throw new Error('denied');
+      if (ok === false) throw new Error("denied");
       haptics.success();
-      setCopied('ok');
+      setCopied("ok");
     } catch {
-      setCopied('failed');
+      setCopied("failed");
     }
   };
 
   return (
     <View style={styles.card}>
       <AppText variant="overline" tone="rose" uppercase>
-        {String(index + 1).padStart(2, '0')} · {approach.label}
+        {String(index + 1).padStart(2, "0")} · {approach.label}
       </AppText>
 
       <View style={styles.row}>
@@ -51,9 +64,14 @@ export function CaptionCard({ caption, index, thumbnail }: { caption: Caption; i
           </AppText>
           <Detail icon="droplet" label="Farbe">
             <View style={styles.colorRow}>
-              <View style={[styles.swatch, { backgroundColor: caption.color.hex }]} />
+              <View
+                style={[styles.swatch, { backgroundColor: caption.color.hex }]}
+              />
               <AppText variant="callout" style={styles.flex}>
-                {caption.color.name} <AppText variant="caption" tone="tertiary">{caption.color.hex}</AppText>
+                {caption.color.name}{" "}
+                <AppText variant="caption" tone="tertiary">
+                  {caption.color.hex}
+                </AppText>
               </AppText>
             </View>
           </Detail>
@@ -63,7 +81,9 @@ export function CaptionCard({ caption, index, thumbnail }: { caption: Caption; i
             </AppText>
           </Detail>
           <Detail icon="move" label="Position">
-            <AppText variant="callout">{CAPTION_POSITIONS[caption.position]}</AppText>
+            <AppText variant="callout">
+              {CAPTION_POSITIONS[caption.position]}
+            </AppText>
           </Detail>
         </View>
       </View>
@@ -74,18 +94,48 @@ export function CaptionCard({ caption, index, thumbnail }: { caption: Caption; i
         </AppText>
       ) : null}
 
-      <Button
-        label={copied === 'ok' ? 'Kopiert' : copied === 'failed' ? 'Kopieren nicht möglich – Text gedrückt halten' : 'Text kopieren'}
-        icon={copied === 'ok' ? 'check' : 'copy'}
-        variant="secondary"
-        onPress={copy}
-        accessibilityHint={`Kopiert „${caption.text}“ in die Zwischenablage`}
-      />
+      <View style={styles.actions}>
+        {storyImageSupported ? (
+          <Button
+            label="Als Story-Bild"
+            icon="image"
+            onPress={() => setStoryOpen(true)}
+          />
+        ) : null}
+        <Button
+          label={
+            copied === "ok"
+              ? "Kopiert"
+              : copied === "failed"
+                ? "Kopieren nicht möglich – Text gedrückt halten"
+                : "Text kopieren"
+          }
+          icon={copied === "ok" ? "check" : "copy"}
+          variant="secondary"
+          onPress={copy}
+          accessibilityHint={`Kopiert „${caption.text}“ in die Zwischenablage`}
+        />
+      </View>
+      {storyOpen ? (
+        <StoryImageSheet
+          analysisId={analysisId}
+          caption={caption}
+          onClose={() => setStoryOpen(false)}
+        />
+      ) : null}
     </View>
   );
 }
 
-function Detail({ icon, label, children }: { icon: keyof typeof Feather.glyphMap; label: string; children: React.ReactNode }) {
+function Detail({
+  icon,
+  label,
+  children,
+}: {
+  icon: keyof typeof Feather.glyphMap;
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <View style={styles.detail}>
       <View style={styles.detailHead}>
@@ -109,11 +159,12 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  row: { flexDirection: 'row', gap: spacing.lg, alignItems: 'flex-start' },
+  actions: { gap: spacing.sm },
+  row: { flexDirection: "row", gap: spacing.lg, alignItems: "flex-start" },
   details: { flex: 1, gap: spacing.md },
   detail: { gap: 2 },
-  detailHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  colorRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  detailHead: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  colorRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   swatch: {
     width: 16,
     height: 16,
