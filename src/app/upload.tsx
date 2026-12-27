@@ -7,7 +7,7 @@ import { Alert, Linking, StyleSheet, View, useWindowDimensions } from 'react-nat
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
 import { AppText, Button, PressableScale, Screen, ScreenHeader } from '@/components/ui';
-import { draftStore, useAnalysisDraft } from '@/features/analysis/draft';
+import { draftImages, draftStore, MAX_SERIES_PHOTOS, useAnalysisDraft } from '@/features/analysis/draft';
 import { showMessage } from '@/lib/confirm';
 import { haptics } from '@/lib/haptics';
 import { colors, layout, motion, radii, spacing } from '@/theme';
@@ -17,23 +17,31 @@ const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
   quality: 0.9,
   allowsEditing: false,
 };
+/** Gallery: up to 5 photos at once – more than one becomes a story series. */
+const LIBRARY_OPTIONS: ImagePicker.ImagePickerOptions = {
+  ...PICKER_OPTIONS,
+  allowsMultipleSelection: true,
+  selectionLimit: MAX_SERIES_PHOTOS,
+  orderedSelection: true,
+};
 
 export default function UploadScreen() {
-  const { image } = useAnalysisDraft();
+  const draft = useAnalysisDraft();
+  const { image } = draft;
+  const images = draftImages(draft);
   const [busy, setBusy] = useState<'library' | 'camera' | null>(null);
   const { width, height } = useWindowDimensions();
 
   const handleResult = (result: ImagePicker.ImagePickerResult) => {
-    if (result.canceled || !result.assets?.[0]) return;
-    const asset = result.assets[0];
-    draftStore.setImage({ uri: asset.uri, width: asset.width, height: asset.height });
+    if (result.canceled || !result.assets?.length) return;
+    draftStore.setImages(result.assets.map((a) => ({ uri: a.uri, width: a.width, height: a.height })));
     haptics.success();
   };
 
   const pickFromLibrary = async () => {
     setBusy('library');
     try {
-      handleResult(await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS));
+      handleResult(await ImagePicker.launchImageLibraryAsync(LIBRARY_OPTIONS));
     } catch {
       showMessage('Galerie nicht verfügbar', 'Das Foto konnte nicht geladen werden. Bitte versuche es erneut.');
     } finally {
@@ -85,7 +93,13 @@ export default function UploadScreen() {
     <Screen
       footer={
         image ? (
-          <Button label="Weiter" size="lg" icon="arrow-right" fullWidth onPress={() => router.push('/effect')} />
+          <Button
+            label={images.length > 1 ? `Weiter mit ${images.length} Fotos` : 'Weiter'}
+            size="lg"
+            icon="arrow-right"
+            fullWidth
+            onPress={() => router.push('/effect')}
+          />
         ) : null
       }>
       <ScreenHeader title="Neues Foto" leading="close" onLeadingPress={close} />
@@ -104,7 +118,8 @@ export default function UploadScreen() {
               Welches Foto wird deine Story?
             </AppText>
             <AppText variant="callout" tone="secondary" align="center" style={styles.dropHint}>
-              JPG, PNG oder HEIC. Zur Analyse wird eine verkleinerte Kopie an Claude geschickt.
+              JPG, PNG oder HEIC. Bis zu {MAX_SERIES_PHOTOS} Fotos auf einmal für eine Story-Reihe. Zur Analyse geht eine
+              verkleinerte Kopie an Claude.
             </AppText>
           </PressableScale>
 
@@ -127,6 +142,41 @@ export default function UploadScreen() {
               loading={busy === 'camera'}
               disabled={busy !== null}
               onPress={takePhoto}
+              style={styles.flex}
+            />
+          </View>
+        </Animated.View>
+      ) : images.length > 1 ? (
+        <Animated.View entering={FadeIn.duration(motion.slow)} style={styles.previewWrap}>
+          <View style={styles.grid}>
+            {images.map((img, i) => (
+              <View key={img.uri + i} style={[styles.gridItem, { width: (maxW - spacing.sm * 2) / 3 }]}>
+                <Image source={{ uri: img.uri }} style={styles.gridImage} contentFit="cover" accessibilityLabel={`Foto ${i + 1}`} />
+                <View style={styles.gridBadge}>
+                  <AppText variant="caption" tone="onAccent">
+                    {i + 1}
+                  </AppText>
+                </View>
+                <PressableScale
+                  onPress={() => draftStore.setImages(images.filter((_, j) => j !== i))}
+                  accessibilityLabel={`Foto ${i + 1} entfernen`}
+                  hitSlop={6}
+                  style={styles.gridRemove}>
+                  <Feather name="x" size={14} color={colors.text} />
+                </PressableScale>
+              </View>
+            ))}
+          </View>
+          <AppText variant="callout" tone="secondary" align="center">
+            Story-Reihe mit {images.length} Fotos – jedes wird einzeln analysiert, die Songs werden aufeinander abgestimmt.
+          </AppText>
+          <View style={styles.actions}>
+            <Button
+              label="Fotos tauschen"
+              icon="refresh-cw"
+              variant="secondary"
+              disabled={busy !== null}
+              onPress={pickFromLibrary}
               style={styles.flex}
             />
           </View>
@@ -190,5 +240,31 @@ const styles = StyleSheet.create({
   previewWrap: { alignItems: 'center', gap: spacing.lg },
   preview: { borderRadius: radii.xl, backgroundColor: colors.surface },
   actions: { flexDirection: 'row', gap: spacing.md, alignSelf: 'stretch' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignSelf: 'stretch' },
+  gridItem: { aspectRatio: 4 / 5 },
+  gridImage: { width: '100%', height: '100%', borderRadius: radii.md, backgroundColor: colors.surface },
+  gridBadge: {
+    position: 'absolute',
+    left: spacing.xs + 2,
+    top: spacing.xs + 2,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: radii.xs,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gridRemove: {
+    position: 'absolute',
+    right: spacing.xs + 2,
+    top: spacing.xs + 2,
+    width: 26,
+    height: 26,
+    borderRadius: radii.sm,
+    backgroundColor: colors.scrim,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   flex: { flex: 1 },
 });

@@ -1,9 +1,9 @@
-import { Feather } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Feather } from "@expo/vector-icons";
+import { Image } from "expo-image";
+import { router, useLocalSearchParams } from "expo-router";
+import { useState, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
 
 import {
   AppText,
@@ -16,16 +16,20 @@ import {
   ScreenHeader,
   StatusPill,
   goHome,
-} from '@/components/ui';
-import { formatUsd, modelDisplayName } from '@/features/analysis/claude';
-import { analysisRepository, useAnalysis, type AnalysisRecord } from '@/features/analysis/repository';
-import { LABELS, type ImageAnalysis } from '@/features/analysis/types';
-import { getEffect } from '@/features/effects/effects';
-import { useProfile } from '@/features/profile/repository';
-import { moodTagLabel, type MoodTag } from '@/features/music/vocabulary';
-import { confirmAction } from '@/lib/confirm';
-import { haptics } from '@/lib/haptics';
-import { colors, motion, radii, spacing } from '@/theme';
+} from "@/components/ui";
+import { formatUsd, modelDisplayName } from "@/features/analysis/claude";
+import {
+  analysisRepository,
+  useAnalysis,
+  type AnalysisRecord,
+} from "@/features/analysis/repository";
+import { LABELS, type ImageAnalysis } from "@/features/analysis/types";
+import { getEffect } from "@/features/effects/effects";
+import { useProfile } from "@/features/profile/repository";
+import { moodTagLabel, type MoodTag } from "@/features/music/vocabulary";
+import { confirmAction } from "@/lib/confirm";
+import { haptics } from "@/lib/haptics";
+import { colors, motion, radii, spacing } from "@/theme";
 
 export default function AnalysisScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -41,7 +45,7 @@ export default function AnalysisScreen() {
           title="Analyse nicht gefunden"
           message="Sie wurde gelöscht oder gehört zu einem anderen Gerät."
           actionLabel="Zum Verlauf"
-          onAction={() => router.replace('/history')}
+          onAction={() => router.replace("/history")}
         />
       </Screen>
     );
@@ -66,7 +70,11 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
   const save = async () => {
     setSaving(true);
     try {
-      await analysisRepository.save({ ...record, analysis: draft, edited: true });
+      await analysisRepository.save({
+        ...record,
+        analysis: draft,
+        edited: true,
+      });
       haptics.success();
       setEditing(false);
     } finally {
@@ -75,18 +83,29 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
   };
 
   const remove = async () => {
-    const ok = await confirmAction('Analyse löschen?', 'Die Analyse wird von diesem Gerät gelöscht.', 'Löschen');
+    const ok = await confirmAction(
+      "Analyse löschen?",
+      "Die Analyse wird von diesem Gerät gelöscht.",
+      "Löschen",
+    );
     if (!ok) return;
     await analysisRepository.remove(record.id);
     if (router.canGoBack()) router.back();
-    else router.replace('/history');
+    else router.replace("/history");
   };
 
   /** Removes one entry from a list field of the draft. */
-  const drop = <S extends 'content' | 'visual' | 'mood' | 'music'>(section: S, field: keyof ImageAnalysis[S], value: string) =>
+  const drop = <S extends "content" | "visual" | "mood" | "music">(
+    section: S,
+    field: keyof ImageAnalysis[S],
+    value: string,
+  ) =>
     setDraft((d) => {
       const list = d[section][field] as unknown as string[];
-      return { ...d, [section]: { ...d[section], [field]: list.filter((x) => x !== value) } };
+      return {
+        ...d,
+        [section]: { ...d[section], [field]: list.filter((x) => x !== value) },
+      };
     });
 
   const created = new Date(record.createdAt);
@@ -94,8 +113,12 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
   const findSongs = () => {
     // First time without a profile: set it up first, then continue to the songs.
     if (!record.recommendations && !profile)
-      router.push({ pathname: '/taste-profile', params: { next: record.id } });
-    else router.push({ pathname: '/recommendations/[id]', params: { id: record.id } });
+      router.push({ pathname: "/taste-profile", params: { next: record.id } });
+    else
+      router.push({
+        pathname: "/recommendations/[id]",
+        params: { id: record.id },
+      });
   };
 
   return (
@@ -103,12 +126,29 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
       footer={
         editing ? (
           <View style={styles.footerRow}>
-            <Button label="Abbrechen" variant="secondary" size="lg" onPress={() => setEditing(false)} style={styles.flex} />
-            <Button label="Speichern" icon="check" size="lg" loading={saving} onPress={save} style={styles.flex} />
+            <Button
+              label="Abbrechen"
+              variant="secondary"
+              size="lg"
+              onPress={() => setEditing(false)}
+              style={styles.flex}
+            />
+            <Button
+              label="Speichern"
+              icon="check"
+              size="lg"
+              loading={saving}
+              onPress={save}
+              style={styles.flex}
+            />
           </View>
         ) : (
           <Button
-            label={record.recommendations ? `${record.recommendations.songs.length} Songs ansehen` : 'Songs finden'}
+            label={
+              record.recommendations
+                ? `${record.recommendations.songs.length} Songs ansehen`
+                : "Songs finden"
+            }
             size="lg"
             icon="music"
             fullWidth
@@ -116,15 +156,28 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
             onPress={findSongs}
           />
         )
-      }>
+      }
+    >
       <ScreenHeader
         title="Analyse"
         trailing={
           editing ? null : (
             <View style={styles.headerActions}>
-              <IconButton icon="edit-2" accessibilityLabel="Analyse korrigieren" onPress={startEdit} />
-              <IconButton icon="trash-2" accessibilityLabel="Analyse löschen" onPress={remove} />
-              <IconButton icon="home" accessibilityLabel="Zum Start" onPress={goHome} />
+              <IconButton
+                icon="edit-2"
+                accessibilityLabel="Analyse korrigieren"
+                onPress={startEdit}
+              />
+              <IconButton
+                icon="trash-2"
+                accessibilityLabel="Analyse löschen"
+                onPress={remove}
+              />
+              <IconButton
+                icon="home"
+                accessibilityLabel="Zum Start"
+                onPress={goHome}
+              />
             </View>
           )
         }
@@ -133,24 +186,35 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
       {editing ? (
         <Card style={styles.editHint}>
           <AppText variant="callout" tone="secondary">
-            Tippe auf einen Begriff, um ihn zu entfernen, und auf die Balken, um Energie und Stimmung anzupassen.
+            Tippe auf einen Begriff, um ihn zu entfernen, und auf die Balken, um
+            Energie und Stimmung anzupassen.
           </AppText>
         </Card>
       ) : null}
 
       {/* ---------- Hero ---------- */}
-      <Animated.View entering={FadeInDown.duration(motion.slow)} style={styles.hero}>
+      <Animated.View
+        entering={FadeInDown.duration(motion.slow)}
+        style={styles.hero}
+      >
         <Image
           source={{ uri: record.thumbnail }}
-          style={[styles.heroImage, { aspectRatio: Math.min(Math.max(record.aspect, 0.6), 1.4) }]}
+          style={[
+            styles.heroImage,
+            { aspectRatio: Math.min(Math.max(record.aspect, 0.6), 1.4) },
+          ]}
           contentFit="cover"
           accessibilityLabel="Analysiertes Foto"
         />
         <View style={styles.heroText}>
           <AppText variant="body">{a.content.summary}</AppText>
           <View style={styles.metaRow}>
-            {effect ? <StatusPill status="planned" label={effect.label} /> : null}
-            {record.edited ? <StatusPill status="idle" label="Von dir korrigiert" /> : null}
+            {effect ? (
+              <StatusPill status="planned" label={effect.label} />
+            ) : null}
+            {record.edited ? (
+              <StatusPill status="idle" label="Von dir korrigiert" />
+            ) : null}
           </View>
           {record.context ? (
             <AppText variant="caption" tone="tertiary">
@@ -159,6 +223,30 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
           ) : null}
         </View>
       </Animated.View>
+
+      {record.series ? (
+        <Card
+          // Back to the overview if we came from there, otherwise open it in place of this screen
+          onPress={() =>
+            router.dismissTo({
+              pathname: "/series/[id]",
+              params: { id: record.series!.id },
+            })
+          }
+          accessibilityLabel="Zur Story-Reihe"
+          style={styles.seriesRow}
+        >
+          <Feather name="layers" size={16} color={colors.accent} />
+          <AppText variant="callout" style={styles.flex}>
+            Story-Reihe · Foto {record.series.index + 1} von{" "}
+            {record.series.count}
+          </AppText>
+          <AppText variant="caption" tone="tertiary">
+            Alle Fotos
+          </AppText>
+          <Feather name="chevron-right" size={16} color={colors.textTertiary} />
+        </Card>
+      ) : null}
 
       {a.mood.storyFeeling ? (
         <AppText variant="display" style={styles.quote}>
@@ -174,7 +262,9 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
           right="energiegeladen"
           value={a.mood.energy}
           editable={editing}
-          onChange={(v) => setDraft((d) => ({ ...d, mood: { ...d.mood, energy: v } }))}
+          onChange={(v) =>
+            setDraft((d) => ({ ...d, mood: { ...d.mood, energy: v } }))
+          }
         />
         <Meter
           label="Grundstimmung"
@@ -182,13 +272,23 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
           right="fröhlich"
           value={a.mood.valence}
           editable={editing}
-          onChange={(v) => setDraft((d) => ({ ...d, mood: { ...d.mood, valence: v } }))}
+          onChange={(v) =>
+            setDraft((d) => ({ ...d, mood: { ...d.mood, valence: v } }))
+          }
         />
         <Field label="Atmosphäre">
-          <Tags items={a.mood.atmosphere} editing={editing} onRemove={(v) => drop('mood', 'atmosphere', v)} />
+          <Tags
+            items={a.mood.atmosphere}
+            editing={editing}
+            onRemove={(v) => drop("mood", "atmosphere", v)}
+          />
         </Field>
         <Field label="Gefühle beim Betrachten">
-          <Tags items={a.mood.emotions} editing={editing} onRemove={(v) => drop('mood', 'emotions', v)} />
+          <Tags
+            items={a.mood.emotions}
+            editing={editing}
+            onRemove={(v) => drop("mood", "emotions", v)}
+          />
         </Field>
       </Section>
 
@@ -196,21 +296,25 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
       <Section title="Was zu sehen ist" icon="eye">
         <Facts
           rows={[
-            ['Art', a.content.sceneType],
-            ['Ort', a.content.setting],
-            ['Tageszeit', a.content.timeOfDay],
-            ['Wetter', a.content.weather],
-            ['Situation', a.content.activity],
+            ["Art", a.content.sceneType],
+            ["Ort", a.content.setting],
+            ["Tageszeit", a.content.timeOfDay],
+            ["Wetter", a.content.weather],
+            ["Situation", a.content.activity],
             [
-              'Personen',
+              "Personen",
               a.content.people.count > 0
-                ? `${a.content.people.count}${a.content.people.description ? ` · ${a.content.people.description}` : ''}`
-                : 'keine',
+                ? `${a.content.people.count}${a.content.people.description ? ` · ${a.content.people.description}` : ""}`
+                : "keine",
             ],
           ]}
         />
         <Field label="Motive">
-          <Tags items={a.content.subjects} editing={editing} onRemove={(v) => drop('content', 'subjects', v)} />
+          <Tags
+            items={a.content.subjects}
+            editing={editing}
+            onRemove={(v) => drop("content", "subjects", v)}
+          />
         </Field>
       </Section>
 
@@ -221,7 +325,12 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
             {a.visual.dominantColors.map((c) => (
               <View key={c.hex + c.name} style={styles.swatch}>
                 <View style={[styles.swatchDot, { backgroundColor: c.hex }]} />
-                <AppText variant="caption" tone="tertiary" align="center" numberOfLines={2}>
+                <AppText
+                  variant="caption"
+                  tone="tertiary"
+                  align="center"
+                  numberOfLines={2}
+                >
                   {c.name}
                 </AppText>
               </View>
@@ -229,39 +338,60 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
           </View>
         ) : null}
         <View style={styles.metaRow}>
-          <StatusPill status="idle" label={`Farbtemperatur: ${LABELS.colorTemperature[a.visual.colorTemperature]}`} />
-          <StatusPill status="idle" label={`Helligkeit: ${LABELS.brightness[a.visual.brightness]}`} />
-          <StatusPill status="idle" label={`Farben: ${LABELS.saturation[a.visual.saturation]}`} />
+          <StatusPill
+            status="idle"
+            label={`Farbtemperatur: ${LABELS.colorTemperature[a.visual.colorTemperature]}`}
+          />
+          <StatusPill
+            status="idle"
+            label={`Helligkeit: ${LABELS.brightness[a.visual.brightness]}`}
+          />
+          <StatusPill
+            status="idle"
+            label={`Farben: ${LABELS.saturation[a.visual.saturation]}`}
+          />
         </View>
         <Facts
           rows={[
-            ['Licht', a.visual.lighting],
-            ['Bildaufbau', a.visual.composition],
-            ['Zeitgefühl', a.visual.eraVibe],
+            ["Licht", a.visual.lighting],
+            ["Bildaufbau", a.visual.composition],
+            ["Zeitgefühl", a.visual.eraVibe],
           ]}
         />
         <Field label="Ästhetik">
-          <Tags items={a.visual.aesthetics} editing={editing} onRemove={(v) => drop('visual', 'aesthetics', v)} />
+          <Tags
+            items={a.visual.aesthetics}
+            editing={editing}
+            onRemove={(v) => drop("visual", "aesthetics", v)}
+          />
         </Field>
       </Section>
 
       {/* ---------- Musik ---------- */}
       <Section title="Musikalische Richtung" icon="music">
         <Field label="Genres">
-          <Tags items={a.music.genres} editing={editing} onRemove={(v) => drop('music', 'genres', v)} accent />
+          <Tags
+            items={a.music.genres}
+            editing={editing}
+            onRemove={(v) => drop("music", "genres", v)}
+            accent
+          />
         </Field>
         <Facts
           rows={[
-            ['Tempo', `${LABELS.tempo[a.music.tempo]} · ${a.music.bpmMin}–${a.music.bpmMax} BPM`],
-            ['Gesang', LABELS.vocals[a.music.vocals]],
-            ['Epoche', a.music.eras.join(', ')],
+            [
+              "Tempo",
+              `${LABELS.tempo[a.music.tempo]} · ${a.music.bpmMin}–${a.music.bpmMax} BPM`,
+            ],
+            ["Gesang", LABELS.vocals[a.music.vocals]],
+            ["Epoche", a.music.eras.join(", ")],
           ]}
         />
         <Field label="Klang">
           <Tags
             items={a.music.instrumentation}
             editing={editing}
-            onRemove={(v) => drop('music', 'instrumentation', v)}
+            onRemove={(v) => drop("music", "instrumentation", v)}
           />
         </Field>
         {a.music.reasoning ? (
@@ -272,7 +402,9 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
           </Field>
         ) : null}
         {a.music.effectNote ? (
-          <Field label={effect ? `So wirkt es „${effect.label}“` : 'Zur Wirkung'}>
+          <Field
+            label={effect ? `So wirkt es „${effect.label}“` : "Zur Wirkung"}
+          >
             <AppText variant="body" tone="secondary">
               {a.music.effectNote}
             </AppText>
@@ -281,7 +413,12 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
         {a.music.contrastIdeas.length ? (
           <Field label="Mutige Kontraste">
             {a.music.contrastIdeas.map((idea) => (
-              <Bullet key={idea} text={idea} editing={editing} onRemove={() => drop('music', 'contrastIdeas', idea)} />
+              <Bullet
+                key={idea}
+                text={idea}
+                editing={editing}
+                onRemove={() => drop("music", "contrastIdeas", idea)}
+              />
             ))}
           </Field>
         ) : null}
@@ -293,7 +430,9 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
           items={a.tags}
           label={(t) => moodTagLabel(t as MoodTag)}
           editing={editing}
-          onRemove={(v) => setDraft((d) => ({ ...d, tags: d.tags.filter((t) => t !== v) }))}
+          onRemove={(v) =>
+            setDraft((d) => ({ ...d, tags: d.tags.filter((t) => t !== v) }))
+          }
         />
       </Section>
 
@@ -306,10 +445,14 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
       ) : null}
 
       <AppText variant="caption" tone="tertiary" align="center">
-        Analysiert von {modelDisplayName(record.usage.model)} am{' '}
-        {created.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} um{' '}
-        {created.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} · Kosten ca.{' '}
-        {formatUsd(record.usage.costUsd)}
+        Analysiert von {modelDisplayName(record.usage.model)} am{" "}
+        {created.toLocaleDateString("de-DE", { day: "numeric", month: "long" })}{" "}
+        um{" "}
+        {created.toLocaleTimeString("de-DE", {
+          hour: "2-digit",
+          minute: "2-digit",
+        })}{" "}
+        · Kosten ca. {formatUsd(record.usage.costUsd)}
       </AppText>
     </Screen>
   );
@@ -317,7 +460,15 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
 
 // ---------------------------------------------------------------------------
 
-function Section({ title, icon, children }: { title: string; icon: keyof typeof Feather.glyphMap; children: ReactNode }) {
+function Section({
+  title,
+  icon,
+  children,
+}: {
+  title: string;
+  icon: keyof typeof Feather.glyphMap;
+  children: ReactNode;
+}) {
   return (
     <Animated.View entering={FadeInDown.duration(motion.slow)}>
       <Card style={styles.section}>
@@ -343,7 +494,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Facts({ rows }: { rows: [string, string][] }) {
-  const visible = rows.filter(([, v]) => v && v !== 'unklar');
+  const visible = rows.filter(([, v]) => v && v !== "unklar");
   if (!visible.length) return null;
   return (
     <View style={styles.facts}>
@@ -390,27 +541,54 @@ function Tags({
             haptics.select();
             onRemove(item);
           }}
-          accessibilityRole={editing ? 'button' : 'text'}
-          accessibilityLabel={editing ? `${label(item)} entfernen` : label(item)}
-          style={[styles.tag, accent && styles.tagAccent, editing && styles.tagEditing]}>
-          <AppText variant="callout" style={{ color: accent ? colors.text : colors.textSecondary }}>
+          accessibilityRole={editing ? "button" : "text"}
+          accessibilityLabel={
+            editing ? `${label(item)} entfernen` : label(item)
+          }
+          style={[
+            styles.tag,
+            accent && styles.tagAccent,
+            editing && styles.tagEditing,
+          ]}
+        >
+          <AppText
+            variant="callout"
+            style={{ color: accent ? colors.text : colors.textSecondary }}
+          >
             {label(item)}
           </AppText>
-          {editing ? <Feather name="x" size={13} color={colors.textTertiary} /> : null}
+          {editing ? (
+            <Feather name="x" size={13} color={colors.textTertiary} />
+          ) : null}
         </PressableScale>
       ))}
     </View>
   );
 }
 
-function Bullet({ text, editing, onRemove }: { text: string; editing?: boolean; onRemove?: () => void }) {
+function Bullet({
+  text,
+  editing,
+  onRemove,
+}: {
+  text: string;
+  editing?: boolean;
+  onRemove?: () => void;
+}) {
   return (
     <View style={styles.bullet}>
       <View style={styles.bulletDot} />
       <AppText variant="body" tone="secondary" style={styles.flex}>
         {text}
       </AppText>
-      {editing && onRemove ? <IconButton icon="x" size={28} accessibilityLabel="Entfernen" onPress={onRemove} /> : null}
+      {editing && onRemove ? (
+        <IconButton
+          icon="x"
+          size={28}
+          accessibilityLabel="Entfernen"
+          onPress={onRemove}
+        />
+      ) : null}
     </View>
   );
 }
@@ -453,7 +631,11 @@ function Meter({
               onChange(step);
             }}
             accessibilityLabel={`${label} auf Stufe ${i + 1} von 5`}
-            style={[styles.meterSeg, i < filled && styles.meterSegOn, editable && styles.meterSegEditable]}
+            style={[
+              styles.meterSeg,
+              i < filled && styles.meterSegOn,
+              editable && styles.meterSegEditable,
+            ]}
           />
         ))}
       </View>
@@ -471,10 +653,16 @@ function Meter({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  footerRow: { flexDirection: 'row', gap: spacing.md },
-  headerActions: { flexDirection: 'row', gap: spacing.sm },
+  footerRow: { flexDirection: "row", gap: spacing.md },
+  headerActions: { flexDirection: "row", gap: spacing.sm },
+  seriesRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+  },
   editHint: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  hero: { flexDirection: 'row', gap: spacing.lg, alignItems: 'flex-start' },
+  hero: { flexDirection: "row", gap: spacing.lg, alignItems: "flex-start" },
   heroImage: {
     width: 136,
     borderRadius: radii.md,
@@ -483,18 +671,18 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
   },
   heroText: { flex: 1, gap: spacing.sm },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  metaRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   quote: { color: colors.text },
   section: { gap: spacing.lg },
-  sectionTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  sectionTitle: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   field: { gap: spacing.sm },
   facts: { gap: spacing.sm },
-  fact: { flexDirection: 'row', gap: spacing.md },
+  fact: { flexDirection: "row", gap: spacing.md },
   factKey: { width: 84 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   tag: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.xs,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs + 2,
@@ -504,9 +692,9 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
   },
   tagAccent: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
-  tagEditing: { borderStyle: 'dashed' },
-  swatches: { flexDirection: 'row', gap: spacing.md },
-  swatch: { flex: 1, alignItems: 'center', gap: spacing.xs },
+  tagEditing: { borderStyle: "dashed" },
+  swatches: { flexDirection: "row", gap: spacing.md },
+  swatch: { flex: 1, alignItems: "center", gap: spacing.xs },
   swatchDot: {
     width: 40,
     height: 40,
@@ -514,11 +702,21 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderStrong,
   },
-  bullet: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  bulletDot: { width: 5, height: 5, backgroundColor: colors.rose, marginTop: 9 },
-  meterHead: { flexDirection: 'row', justifyContent: 'space-between' },
-  meter: { flexDirection: 'row', gap: spacing.xs },
-  meterSeg: { flex: 1, height: 8, borderRadius: 2, backgroundColor: colors.surfaceRaised },
+  bullet: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
+  bulletDot: {
+    width: 5,
+    height: 5,
+    backgroundColor: colors.rose,
+    marginTop: 9,
+  },
+  meterHead: { flexDirection: "row", justifyContent: "space-between" },
+  meter: { flexDirection: "row", gap: spacing.xs },
+  meterSeg: {
+    flex: 1,
+    height: 8,
+    borderRadius: 2,
+    backgroundColor: colors.surfaceRaised,
+  },
   meterSegOn: { backgroundColor: colors.accent },
   meterSegEditable: { height: 18, borderRadius: radii.xs },
 });

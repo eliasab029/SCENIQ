@@ -82,11 +82,19 @@ const LANGUAGE_TEXT = { de: 'Deutsch', en: 'Englisch', other: 'andere Sprachen' 
 const line = (label: string, items: string[]) => (items.length ? `${label}: ${items.join(', ')}` : null);
 const songText = (f: { artist: string; title: string }) => `${f.artist} – ${f.title}`;
 
+/** The other photos of a story series (for songs that work together). */
+export interface SeriesContext {
+  index: number;
+  count: number;
+  others: { index: number; summary: string; songs: string[] }[];
+}
+
 export function buildRecommendationText(
   record: AnalysisRecord,
   profile: MusicProfile | null,
   feedback: FeedbackEntry[],
   recentlyShown: string[],
+  series?: SeriesContext,
 ): string {
   const { schemaVersion: _v, source: _s, model: _m, ...analysis } = record.analysis;
   const effect = getEffect(record.effect);
@@ -134,6 +142,14 @@ export function buildRecommendationText(
   ].filter(Boolean);
   if (fb.length) parts.push(`<feedback>\n${fb.join('\n')}\n</feedback>`);
   if (recentlyShown.length) parts.push(`Kürzlich gezeigt: ${recentlyShown.slice(0, 40).join('; ')}`);
+  if (series && series.others.length) {
+    const others = series.others
+      .map((o) => `Foto ${o.index + 1}: ${o.summary}${o.songs.length ? ` – dort vorgeschlagen: ${o.songs.slice(0, 5).join('; ')}` : ''}`)
+      .join('\n');
+    parts.push(
+      `<story_reihe>\nDieses Foto ist Foto ${series.index + 1} von ${series.count} einer Story-Reihe. Die Songs sollen zur ganzen Reihe passen (ähnliche Stimmung, ein roter Faden), aber keine Songs oder Künstler aus den anderen Fotos wiederholen.\n${others}\n</story_reihe>`,
+    );
+  }
 
   return parts.join('\n\n');
 }
@@ -206,13 +222,15 @@ export async function recommendSongs(
     feedback: FeedbackEntry[];
     /** "Artist – Title" of songs shown for other photos recently */
     recentlyShown: string[];
+    /** Set when the photo belongs to a story series */
+    series?: SeriesContext;
     /** Every billed Claude response, for the cost log */
     onUsage?: (usage: AnalysisUsage) => void;
   },
   onProgress?: (p: RecommendProgress) => void,
   signal?: AbortSignal,
 ): Promise<RecommendationSet> {
-  const baseText = buildRecommendationText(input.record, input.profile, input.feedback, input.recentlyShown);
+  const baseText = buildRecommendationText(input.record, input.profile, input.feedback, input.recentlyShown, input.series);
   const blocked = new Set(input.feedback.filter((f) => f.kind === 'dislike').map((f) => f.id));
   const seenArtists = new Set<string>();
   const seenKeys = new Set<string>();

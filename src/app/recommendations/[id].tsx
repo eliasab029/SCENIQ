@@ -10,7 +10,7 @@ import { AppText, Button, Card, EmptyState, Screen, ScreenHeader } from '@/compo
 import { useSettings } from '@/data/settings';
 import { AnalysisError, formatUsd, getClaudeModel } from '@/features/analysis/claude';
 import { analysisRepository, useAnalysis, type AnalysisRecord } from '@/features/analysis/repository';
-import { recommendSongs, type RecommendProgress } from '@/features/music/recommend';
+import { recommendSongs, type RecommendProgress, type SeriesContext } from '@/features/music/recommend';
 import type { RecommendationSet } from '@/features/music/types';
 import { profileRepository, useFavorites, useFeedback } from '@/features/profile/repository';
 import { usageRepository } from '@/features/usage/repository';
@@ -37,10 +37,22 @@ export default function RecommendationsScreen() {
   return <Recommendations key={record.id} record={record} />;
 }
 
-/** "Artist – Title" of songs recently shown for any photo, newest first. */
-async function recentlyShownSongs(): Promise<string[]> {
+/** "Artist – Title" of songs recently shown for any photo, newest first; plus the story series context. */
+async function historyContext(record: AnalysisRecord): Promise<{ recentlyShown: string[]; series?: SeriesContext }> {
   const records = await analysisRepository.list();
-  return records.flatMap((r) => r.recommendations?.songs.map((s) => `${s.artist} – ${s.title}`) ?? []).slice(0, 40);
+  const recentlyShown = records
+    .flatMap((r) => r.recommendations?.songs.map((s) => `${s.artist} – ${s.title}`) ?? [])
+    .slice(0, 40);
+  if (!record.series) return { recentlyShown };
+  const others = records
+    .filter((r) => r.series?.id === record.series!.id && r.id !== record.id)
+    .sort((a, b) => a.series!.index - b.series!.index)
+    .map((r) => ({
+      index: r.series!.index,
+      summary: r.analysis.content.summary,
+      songs: r.recommendations?.songs.map((s) => `${s.artist} – ${s.title}`) ?? [],
+    }));
+  return { recentlyShown, series: { index: record.series.index, count: record.series.count, others } };
 }
 
 function Recommendations({ record }: { record: AnalysisRecord }) {
@@ -58,10 +70,10 @@ function Recommendations({ record }: { record: AnalysisRecord }) {
     (async () => {
       setRun({ state: 'running', progress: { round: 1, phase: 'asking', suggested: 0, confirmed: 0 } });
       try {
-        const [profile, feedback, recentlyShown] = await Promise.all([
+        const [profile, feedback, { recentlyShown, series }] = await Promise.all([
           profileRepository.getProfile(),
           profileRepository.listFeedback(),
-          recentlyShownSongs(),
+          historyContext(record),
         ]);
         if (controller.signal.aborted) return;
         const result = await recommendSongs(
@@ -72,6 +84,7 @@ function Recommendations({ record }: { record: AnalysisRecord }) {
             profile,
             feedback,
             recentlyShown,
+            series,
             onUsage: (usage) => usageRepository.log(record.id, 'songs', usage).catch(() => {}),
           },
           (progress) => !controller.signal.aborted && setRun({ state: 'running', progress }),

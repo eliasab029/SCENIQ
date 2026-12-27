@@ -25,6 +25,8 @@ export interface AnalysisRecord {
   usage: AnalysisUsage;
   /** Latest song recommendations for this photo (Phase 5) */
   recommendations?: RecommendationSet;
+  /** Part of a story series analysed together (added 27.12.) */
+  series?: { id: string; index: number; count: number };
   /** Latest caption suggestions for this photo (added 27.12.) */
   captions?: CaptionSet;
 }
@@ -106,4 +108,11 @@ export function useAnalysis(id: string | undefined): AnalysisRecord | null | und
   }, [id]);
 
   return id ? record : null;
+}
+
+/** All photos of a story series, in order. */
+export function useSeries(seriesId: string | undefined): AnalysisRecord[] | undefined {
+  const { records, loading } = useAnalyses();
+  if (loading) return undefined;
+  return records.filter((r) => r.series?.id === seriesId).sort((a, b) => a.series!.index - b.series!.index);
 }

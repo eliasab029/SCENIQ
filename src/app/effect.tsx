@@ -7,13 +7,15 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { AppText, Button, Chip, PressableScale, Screen, ScreenHeader, TextField } from '@/components/ui';
 import { useSettings } from '@/data/settings';
 import { getClaudeModel } from '@/features/analysis/claude';
-import { draftStore, useAnalysisDraft } from '@/features/analysis/draft';
+import { draftImages, draftStore, useAnalysisDraft } from '@/features/analysis/draft';
 import { STORY_EFFECTS, SURPRISE_EFFECT, getEffect, type EffectId } from '@/features/effects/effects';
 import { haptics } from '@/lib/haptics';
 import { colors, motion, radii, spacing } from '@/theme';
 
 export default function EffectScreen() {
-  const { image, effect, context } = useAnalysisDraft();
+  const draft = useAnalysisDraft();
+  const { image, effect, context } = draft;
+  const count = draftImages(draft).length;
   const { settings, loaded } = useSettings();
   const hasKey = settings.claudeApiKey.length > 0;
   const model = getClaudeModel(settings.claudeModel);
@@ -36,7 +38,7 @@ export default function EffectScreen() {
           {hasKey || !loaded ? (
             <>
               <Button
-                label="Analyse starten"
+                label={count > 1 ? `${count} Fotos analysieren` : 'Analyse starten'}
                 size="lg"
                 icon="zap"
                 fullWidth
@@ -45,6 +47,7 @@ export default function EffectScreen() {
               />
               <AppText variant="caption" tone="tertiary" align="center">
                 Analyse mit Claude {model.label} · {model.costHint}
+                {count > 1 ? ` · ${count} Analysen` : ''}
               </AppText>
             </>
           ) : (
@@ -66,11 +69,20 @@ export default function EffectScreen() {
       <ScreenHeader title="Wirkung" />
 
       <Animated.View entering={FadeInDown.duration(motion.slow)} style={styles.intro}>
-        <Image source={{ uri: image.uri }} style={styles.thumb} contentFit="cover" />
+        <View>
+          <Image source={{ uri: image.uri }} style={styles.thumb} contentFit="cover" />
+          {count > 1 ? (
+            <View style={styles.countBadge}>
+              <AppText variant="caption" tone="onAccent">
+                +{count - 1}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
         <View style={styles.introText}>
           <AppText variant="display">Wie soll deine Story wirken?</AppText>
           <AppText variant="callout" tone="secondary">
-            Optional. Ohne Auswahl entscheidet SYMPIC selbst.
+            Optional. Ohne Auswahl entscheidet SYMPIC selbst.{count > 1 ? ' Gilt für alle Fotos der Reihe.' : ''}
           </AppText>
         </View>
       </Animated.View>
@@ -131,6 +143,17 @@ export default function EffectScreen() {
 }
 
 const styles = StyleSheet.create({
+  countBadge: {
+    position: 'absolute',
+    right: -6,
+    bottom: -6,
+    paddingHorizontal: 6,
+    height: 22,
+    borderRadius: radii.xs,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   intro: { flexDirection: 'row', gap: spacing.lg, alignItems: 'center' },
   thumb: { width: 76, height: 96, borderRadius: radii.md, backgroundColor: colors.surface },
   introText: { flex: 1, gap: spacing.xs },

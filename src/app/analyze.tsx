@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -15,7 +15,7 @@ import Animated, {
 import { AppText, Button, Screen, ScreenHeader } from '@/components/ui';
 import { useSettings } from '@/data/settings';
 import { AnalysisError, analyzeWithClaude, getClaudeModel } from '@/features/analysis/claude';
-import { draftStore, useAnalysisDraft } from '@/features/analysis/draft';
+import { draftImages, draftStore, useAnalysisDraft } from '@/features/analysis/draft';
 import { prepareImage } from '@/features/analysis/prepareImage';
 import { photoRepository } from '@/features/analysis/photos';
 import { analysisRepository, newAnalysisId } from '@/features/analysis/repository';
@@ -37,62 +37,86 @@ const STEP_TEXT: Record<'preparing' | 'analyzing' | 'saving' | 'done', string> =
   done: 'Fertig!',
 };
 
+/** Upload and effect screens are done: "back" from the result goes straight to the menu. */
+function openResult(seriesId: string, done: string[], count: number) {
+  router.dismissAll();
+  if (count > 1) router.push({ pathname: '/series/[id]', params: { id: seriesId } });
+  else router.push({ pathname: '/analysis/[id]', params: { id: done[0] } });
+  draftStore.reset();
+}
+
 export default function AnalyzeScreen() {
   const draft = useAnalysisDraft();
   const { settings, loaded } = useSettings();
   const [phase, setPhase] = useState<Phase>({ step: 'preparing' });
   const [attempt, setAttempt] = useState(0);
+  const [current, setCurrent] = useState(0);
+  // A story series keeps one id; finished photos are not analysed (or paid) again on "retry".
+  const series = useRef<{ id: string; done: string[] }>({ id: newAnalysisId(), done: [] });
 
   const image = draft.image;
   const apiKey = settings.claudeApiKey;
+  const images = draftImages(draft);
+  const count = images.length;
+
+  const [doneCount, setDoneCount] = useState(0);
+
+  const finish = () => {
+    setPhase({ step: 'done' });
+    openResult(series.current.id, series.current.done, count);
+  };
 
   useEffect(() => {
     if (!loaded || !image || !apiKey) return;
     const controller = new AbortController();
     (async () => {
       try {
-        setPhase({ step: 'preparing' });
-        const prepared = await prepareImage(image);
-        // Checked before the paid request: a screen that was left (or a dev double-mount) never pays.
-        if (controller.signal.aborted) return;
-
-        setPhase({ step: 'analyzing' });
+        const list = draftImages(draftStore.get());
         const { effect, context } = draftStore.get();
-        const id = newAnalysisId();
-        const result = await analyzeWithClaude(
-          {
-            apiKey,
-            model: settings.claudeModel,
-            imageBase64: prepared.base64,
-            mediaType: 'image/jpeg',
-            effect,
-            context,
-          },
-          controller.signal,
-          // Every billed request goes into the cost log – also one whose result is unusable.
-          (usage) => usageRepository.log(id, 'analysis', usage).catch(() => {}),
-        );
+        for (let i = series.current.done.length; i < list.length; i++) {
+          setCurrent(i);
+          setPhase({ step: 'preparing' });
+          const prepared = await prepareImage(list[i]);
+          // Checked before the paid request: a screen that was left (or a dev double-mount) never pays.
+          if (controller.signal.aborted) return;
 
-        setPhase({ step: 'saving' });
-        await analysisRepository.save({
-          id,
-          createdAt: new Date().toISOString(),
-          thumbnail: prepared.thumbnail,
-          aspect: prepared.width / Math.max(prepared.height, 1),
-          effect,
-          context: context.trim(),
-          analysis: result.analysis,
-          edited: false,
-          usage: result.usage,
-        });
-        // Sharp copy for the story image – optional, the analysis works without it.
-        await photoRepository.put(id, prepared.story).catch(() => {});
+          setPhase({ step: 'analyzing' });
+          const id = newAnalysisId();
+          const result = await analyzeWithClaude(
+            {
+              apiKey,
+              model: settings.claudeModel,
+              imageBase64: prepared.base64,
+              mediaType: 'image/jpeg',
+              effect,
+              context,
+            },
+            controller.signal,
+            // Every billed request goes into the cost log – also one whose result is unusable.
+            (usage) => usageRepository.log(id, 'analysis', usage).catch(() => {}),
+          );
+
+          setPhase({ step: 'saving' });
+          await analysisRepository.save({
+            id,
+            createdAt: new Date().toISOString(),
+            thumbnail: prepared.thumbnail,
+            aspect: prepared.width / Math.max(prepared.height, 1),
+            effect,
+            context: context.trim(),
+            analysis: result.analysis,
+            edited: false,
+            usage: result.usage,
+            ...(list.length > 1 ? { series: { id: series.current.id, index: i, count: list.length } } : {}),
+          });
+          // Sharp copy for the story image – optional, the analysis works without it.
+          await photoRepository.put(id, prepared.story).catch(() => {});
+          series.current.done.push(id);
+          setDoneCount(series.current.done.length);
+        }
         haptics.success();
         setPhase({ step: 'done' });
-        // Upload and effect screens are done: "back" from the result goes straight to the menu.
-        router.dismissAll();
-        router.push({ pathname: '/analysis/[id]', params: { id } });
-        draftStore.reset();
+        openResult(series.current.id, series.current.done, list.length);
       } catch (e) {
         if (controller.signal.aborted) return;
         const err =
@@ -122,6 +146,16 @@ export default function AnalyzeScreen() {
             {phase.kind === 'key' || phase.kind === 'credit' ? (
               <Button label="Einstellungen öffnen" size="lg" icon="settings" fullWidth onPress={() => router.push('/settings')} />
             ) : null}
+            {count > 1 && doneCount > 0 ? (
+              <Button
+                label={`Mit ${doneCount} fertigen ${doneCount === 1 ? 'Foto' : 'Fotos'} weiter`}
+                size="lg"
+                icon="arrow-right"
+                variant="secondary"
+                fullWidth
+                onPress={finish}
+              />
+            ) : null}
             <Button
               label="Erneut versuchen"
               size="lg"
@@ -137,7 +171,7 @@ export default function AnalyzeScreen() {
 
       <Animated.View entering={FadeIn.duration(motion.slow)} style={styles.center}>
         <View style={styles.imageWrap}>
-          <Image source={{ uri: image.uri }} style={styles.image} contentFit="cover" />
+          <Image source={{ uri: (images[current] ?? image).uri }} style={styles.image} contentFit="cover" />
           {!failed ? <ScanLine /> : null}
         </View>
 
@@ -147,7 +181,7 @@ export default function AnalyzeScreen() {
               <Feather name="alert-circle" size={22} color={colors.danger} />
             </View>
             <AppText variant="title" align="center">
-              Analyse fehlgeschlagen
+              {count > 1 ? `Analyse von Foto ${current + 1} fehlgeschlagen` : 'Analyse fehlgeschlagen'}
             </AppText>
             <AppText variant="body" tone="secondary" align="center">
               {phase.message}
@@ -159,7 +193,8 @@ export default function AnalyzeScreen() {
               {STEP_TEXT[phase.step]}
             </AppText>
             <AppText variant="callout" tone="tertiary" align="center">
-              Claude {getClaudeModel(settings.claudeModel).label} · dauert meist 10–30 Sekunden
+              {count > 1 ? `Foto ${current + 1} von ${count} · ` : ''}Claude {getClaudeModel(settings.claudeModel).label} · dauert
+              meist 10–30 Sekunden{count > 1 ? ' pro Foto' : ''}
             </AppText>
           </View>
         )}

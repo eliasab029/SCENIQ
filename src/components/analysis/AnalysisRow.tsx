@@ -40,6 +40,7 @@ export function AnalysisRow({ record }: { record: AnalysisRecord }) {
         ) : null}
         <AppText variant="caption" tone="tertiary" numberOfLines={1}>
           {formatDate(record.createdAt)}
+          {record.series ? ` · Reihe ${record.series.index + 1}/${record.series.count}` : ''}
           {effect ? ` · ${effect.label}` : ''}
         </AppText>
       </View>

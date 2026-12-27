@@ -1,7 +1,7 @@
 # SYMPIC – Projektstatus (früher SCENIQ)
 
 > **Für die nächste Session zuerst lesen.** Dieses Dokument ist die Übergabe zwischen Sessions.
-> Letzte Aktualisierung: **27.12.2026 – Marke SYMPIC mit dem gewählten Icon · neu: Bildunterschriften für die Story**
+> Letzte Aktualisierung: **27.12.2026 – Bildunterschriften, Story-Bild, Songstelle, Story-Reihe (mehrere Fotos), Sicherung**
 
 ---
 
@@ -310,6 +310,16 @@ Rückmeldung des Nutzers: Analyse gut. Aber (1) „In Spotify öffnen“ öffnet
 - Code: `src/features/captions/` (types, generate), `src/components/captions/` (CaptionCard, StoryPreview).
 - Getestet mit simulierter Claude-Antwort (Ablauf, Anfrage enthält Bild/Song/Stichworte, 5 Karten, Kopieren, Kostenprotokoll) – mit echtem Claude noch nicht.
 
+### Weitere Funktionen (27.12., Wünsche des Nutzers)
+
+- **Kürzere Bildunterschriften:** 1–6 Wörter, locker, kein Kitsch (Negativbeispiel steht im Prompt). Ansatz „Poetisch“ heißt jetzt „Tiefgründig“.
+- **Profil, Schritt 6 „Über dich & deine Texte“:** Alter, Stil der Bildunterschriften (Kurz & clean, Cool & lässig, Witzig, Trocken/ironisch, Ästhetisch, Gefühlvoll), Emojis. Optional; geht nur in die Bildunterschriften (nicht in die Songsuche).
+- **Songstelle:** Zu jedem Song schlägt Claude die Stelle für die Story vor (Intro, Strophe, Vor dem Refrain, Refrain, Bridge, Drop, Outro) mit kurzem Hinweis – ohne Liedtext, ohne Sekunden (nicht prüfbar). Ältere Empfehlungen haben das nicht.
+- **Story als Bild:** „Als Story-Bild“ auf jeder Bildunterschrift → 1080×1920-JPEG (Foto füllend, Text in vorgeschlagener Farbe/Schrift/Größe/Position) → „Speichern oder teilen“ (iPhone: Bild sichern) bzw. Herunterladen. Dafür speichert jede neue Analyse eine schärfere Kopie (max. 1920 px) in der neuen Sammlung `photos` (IndexedDB-Version 3); ältere Analysen fragen einmal nach dem Foto. Nur Web (Canvas).
+- **Story-Reihe:** In der Galerie bis zu 5 Fotos auf einmal wählen → jedes wird einzeln analysiert (N Analysen = N× Kosten), danach Übersicht `series/[id]`. Bei der Songsuche bekommt Claude die anderen Fotos der Reihe und deren Songs mit (roter Faden, keine Wiederholungen). Bricht ein Foto ab, bleiben die fertigen erhalten („Mit X fertigen Fotos weiter“ / „Erneut versuchen“ ohne Doppelkosten).
+- **Sicherung:** Einstellungen → Sicherung: alles als eine JSON-Datei (Analysen mit Fotos, Favoriten, Feedback, Profil, Kostenprotokoll – **ohne API-Key**), auf dem iPhone über „In Dateien sichern“. Einlesen ergänzt die Daten (gleiche Einträge ersetzt, nichts gelöscht) und lädt die App neu.
+- **iPhone-Safari:** Die Seite selbst ist jetzt fest (nur der Inhalt scrollt), damit sie beim Scrollen nicht verrutscht und Knöpfe beim ersten Tippen reagieren.
+
 ### Geprüft (17.11.)
 
 - `tsc` ✅ · `expo lint` ✅ · Export für Web, Android und iOS ✅
@@ -341,6 +351,7 @@ Rückmeldung des Nutzers: Analyse gut. Aber (1) „In Spotify öffnen“ öffnet
 | O16 | ~~Song in Spotify direkt abspielen~~ | Entschieden 27.12.: **Suche bleibt** (spotify:search: öffnet die Spotify-App mit der Suche). Variante A (song.link) unmöglich – dessen kostenlose API wurde am 31.07.2026 abgeschaltet. Variante B (Spotify-Login, Premium, eigene Entwickler-App) vom Nutzer nicht gewünscht. | – |
 | O17 | Deezer (JSONP) und Streaming der Claude-Antwort im echten Browser ungetestet. | Fällt Deezer aus, übernimmt MusicBrainz (langsamer). | Nutzer testet. |
 | O18 | Bildunterschriften mit echtem Claude ungetestet (Qualität der Texte, Farbwahl, Position). | Prompt evtl. nachschärfen. | Nutzer testet. |
+| O20 | Story-Reihe, Story-Bild (Teilen-Menü), Sicherung und das feste Seitenlayout nur in Chromium simuliert, nicht auf dem iPhone. | Teilen-Menü/„Bild sichern“ kann sich je nach iOS-Version anders verhalten; Herunterladen ist der Rückfall. | Nutzer testet. |
 | O19 | Die Vorschau nutzt App-Schriften, nicht die von Instagram; Instagram-Schriftnamen werden bewusst nicht genannt (nicht sicher prüfbar). | Vorschau ist „ungefähr“ beschriftet. | – |
 | O13 | Der Abgleich ist absichtlich streng (Titel + Hauptkünstler). Bei ungewöhnlichen Schreibweisen kann ein echter Song aussortiert werden. | Gelegentlich 8–9 statt 10 Songs. | Beobachten. |
 | O9 | Die Anleitung in den Einstellungen nennt Menüpunkte von platform.claude.com („Billing“, „API Keys“) aus dem Gedächtnis. | Bezeichnungen können leicht abweichen. | Nutzer meldet, falls etwas anders heißt. |
@@ -358,6 +369,7 @@ Rückmeldung des Nutzers: Analyse gut. Aber (1) „In Spotify öffnen“ öffnet
 3. Ein paar Feedback-Knöpfe drücken und „Neue Vorschläge“ ausprobieren.
 
 4. **Neu:** Auf der Song-Seite „Noch eine Bildunterschrift?“ öffnen, Song wählen, Stichworte eintragen, „5 Vorschläge erstellen“ – passen Texte, Farben, Positionen?
+5. **Neu:** Im Profil Schritt 6 (Alter, Stil) ausfüllen; „Als Story-Bild“ speichern; mehrere Fotos auf einmal wählen; in den Einstellungen eine Sicherung erstellen.
 
 ### Danach (wartet auf Freigabe)
 
