@@ -243,7 +243,7 @@ Alle Werte in `src/theme/tokens.ts`. Komponenten verwenden **niemals** feste Far
 
 - `tsc` ✅ · `expo lint` ✅ · Web-Build ✅
 - Kompletter Ablauf im Browser im Handyformat mit **simulierter** Claude-Antwort (Playwright): Key speichern + prüfen → Foto → Wirkung + Anlass → Analyse → Ergebnis → korrigieren → Verlauf; Daten überstehen ein Neuladen; Fehlerfall „Key ungültig“. Die gesendete Anfrage wurde kontrolliert (Modell, Schema, Bild als JPEG, Wirkung/Anlass, Browser-Header, Fallback). Die Normalisierung fängt falsche Werte ab (Energie > 1, vertauschte BPM, unbekannte Schlagwörter, ungültige Farben). Keine Laufzeitfehler.
-- **Nicht geprüft: ein echter Aufruf bei Anthropic** – der Cloud-Container darf `api.anthropic.com` nicht erreichen, und es gab keinen Key. Erster echter Test durch den Nutzer (siehe 10.).
+- **Echter Test durch den Nutzer (27.12., Sonnet 5.6):** funktioniert, Analyse stimmt, ca. 1,5–2 Cent pro Foto. Ein Fall von Überinterpretation („Rave“) → Prompt angepasst.
 
 ### Geprüft (17.11.)
 
@@ -267,7 +267,7 @@ Alle Werte in `src/theme/tokens.ts`. Komponenten verwenden **niemals** feste Far
 | O2 | **Noch nicht auf einem echten Handy getestet**, nur im Browser im Handyformat. | Safe Areas, Kamera, Home-Bildschirm-Modus ungeprüft. | Sobald der Link steht. |
 | O3 | **iPhone/Safari löscht Website-Daten nach 7 Tagen ohne Nutzung**, wenn die App nicht auf dem Home-Bildschirm liegt. | Verlauf/Profil könnten verloren gehen. | Hinweis in den Einstellungen; in Phase 3 zusätzlich Export/Import des Profils prüfen. |
 | O4 | ~~Fotos nur als temporäre `blob:`-Adressen~~ | Gelöst 27.12.: Ein kleines Vorschaubild (360 px) wird mit der Analyse gespeichert. | – |
-| O5 | **Echter Claude-Aufruf noch ungetestet** (siehe 8.). Auch die tatsächlichen Kosten pro Foto sind nur aus Listenpreisen geschätzt. | Erst der erste echte Test zeigt Dauer, Qualität und Kosten. | Nutzer testet mit eigenem Key; Kosten stehen unter jeder Analyse. |
+| O5 | ~~Echter Claude-Aufruf ungetestet~~ | Gelöst 27.12.: Nutzer hat mit eigenem Key getestet (Sonnet 5.6): Key-Prüfung ok, Analyse stimmt, Kosten ca. 1,5–2 Cent pro Foto (passt zur Schätzung). Einmal zu viel hineininterpretiert („Rave“, war keiner) → Prompt-Regel gegen Überinterpretation ergänzt; Anlass-Feld hat Vorrang. | Beobachten. |
 | O8 | Der API-Key liegt im localStorage des Browsers. Wer das entsperrte Handy hat, könnte ihn auslesen. | Schaden begrenzt auf das Prepaid-Guthaben. | Nur kleines Guthaben aufladen; Key bei Verlust auf platform.claude.com sperren. |
 | O9 | Die Anleitung in den Einstellungen nennt Menüpunkte von platform.claude.com („Billing“, „API Keys“) aus dem Gedächtnis. | Bezeichnungen können leicht abweichen. | Nutzer meldet, falls etwas anders heißt. |
 | O6 | Native App-Icons/Splash (für eine spätere Store-App) sind noch Expo-Standard. | Betrifft nur native Builds. | Phase 6. |
