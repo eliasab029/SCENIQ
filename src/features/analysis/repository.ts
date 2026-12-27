@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { store } from '@/data/store';
 import type { EffectId } from '@/features/effects/effects';
+import type { RecommendationSet } from '@/features/music/types';
 
 import type { AnalysisUsage } from './claude';
 import type { ImageAnalysis } from './types';
@@ -21,6 +22,8 @@ export interface AnalysisRecord {
   /** The user corrected the AI result */
   edited: boolean;
   usage: AnalysisUsage;
+  /** Latest song recommendations for this photo (Phase 5) */
+  recommendations?: RecommendationSet;
 }
 
 const listeners = new Set<() => void>();

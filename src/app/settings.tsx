@@ -19,6 +19,7 @@ import { useSettings } from '@/data/settings';
 import { getStoreStatus, store, type StoreStatus } from '@/data/store';
 import { AnalysisError, CLAUDE_MODELS, verifyApiKey } from '@/features/analysis/claude';
 import { analysisRepository, useAnalyses } from '@/features/analysis/repository';
+import { profileRepository, useFeedback, useProfile } from '@/features/profile/repository';
 import { confirmAction } from '@/lib/confirm';
 import { haptics } from '@/lib/haptics';
 import { detectMobileOS, isInstalledWebApp } from '@/lib/pwa';
@@ -28,6 +29,17 @@ export default function SettingsScreen() {
   const [storage, setStorage] = useState<StoreStatus | null>(null);
   const showInstallHint = Platform.OS === 'web' && !isInstalledWebApp();
   const { records } = useAnalyses();
+  const { profile } = useProfile();
+  const feedback = useFeedback();
+
+  const resetProfile = async () => {
+    const ok = await confirmAction(
+      'Musikprofil zurücksetzen?',
+      'Dein Musikprofil und alles, was SCENIQ aus deinem Feedback gelernt hat, werden gelöscht. Favoriten und Analysen bleiben.',
+      'Zurücksetzen',
+    );
+    if (ok) await profileRepository.resetProfile();
+  };
 
   const clearAnalyses = async () => {
     const ok = await confirmAction(
@@ -66,7 +78,13 @@ export default function SettingsScreen() {
             trailing={<StoragePill storage={storage} />}
           />
           <View style={styles.divider} />
-          <ListRow icon="rotate-ccw" title="Musikprofil zurücksetzen" plannedPhase={3} />
+          <ListRow
+            icon="rotate-ccw"
+            title="Musikprofil zurücksetzen"
+            subtitle={profile || feedback.entries.length ? 'Profil und gelerntes Feedback löschen' : 'Noch kein Profil'}
+            destructive
+            onPress={profile || feedback.entries.length ? resetProfile : undefined}
+          />
           <View style={styles.divider} />
           <ListRow
             icon="trash-2"

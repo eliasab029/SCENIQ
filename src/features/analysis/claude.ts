@@ -152,7 +152,25 @@ export async function verifyApiKey(apiKey: string, model: ClaudeModelId, signal?
   }
 }
 
-export async function analyzeWithClaude(input: ClaudeAnalyzeInput, signal?: AbortSignal): Promise<ClaudeAnalyzeResult> {
+export interface StructuredCallInput {
+  apiKey: string;
+  model: ClaudeModelId;
+  system: string;
+  content: Anthropic.Beta.BetaContentBlockParam[];
+  schema: Record<string, unknown>;
+  maxTokens?: number;
+  /** German noun for error texts, e.g. "Analyse" */
+  what: string;
+}
+
+/**
+ * One Claude request with structured JSON output. Shared by the image analysis and the
+ * song suggestions. Returns the parsed (not yet validated) JSON and the usage.
+ */
+export async function callClaudeStructured(
+  input: StructuredCallInput,
+  signal?: AbortSignal,
+): Promise<{ raw: unknown; usage: AnalysisUsage; model: string }> {
   const client = createClient(input.apiKey);
   const option = getClaudeModel(input.model);
 
@@ -160,23 +178,15 @@ export async function analyzeWithClaude(input: ClaudeAnalyzeInput, signal?: Abor
     client.beta.messages.create(
       {
         model: option.id,
-        max_tokens: 8000,
+        max_tokens: input.maxTokens ?? 8000,
         // Refusal fallback: if a safety check declines, the API retries on a suitable model.
         ...(option.serverFallback ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
         output_config: {
           effort: 'medium',
-          format: { type: 'json_schema', schema: ANALYSIS_JSON_SCHEMA },
+          format: { type: 'json_schema', schema: input.schema },
         },
-        system: SYSTEM_PROMPT,
-        messages: [
-          {
-            role: 'user',
-            content: [
-              { type: 'image', source: { type: 'base64', media_type: input.mediaType, data: input.imageBase64 } },
-              { type: 'text', text: buildUserText(input.effect, input.context) },
-            ],
-          },
-        ],
+        system: input.system,
+        messages: [{ role: 'user', content: input.content }],
       },
       { signal },
     );
@@ -190,10 +200,7 @@ export async function analyzeWithClaude(input: ClaudeAnalyzeInput, signal?: Abor
       case 'end_turn':
         break;
       case 'refusal':
-        throw new AnalysisError(
-          'Claude hat die Analyse dieses Fotos abgelehnt. Versuche es mit einem anderen Foto.',
-          'refused',
-        );
+        throw new AnalysisError(`Claude hat die ${input.what} abgelehnt. Versuche es mit einem anderen Foto.`, 'refused');
       case 'max_tokens':
         throw new AnalysisError('Die Antwort war zu lang und wurde abgeschnitten. Bitte versuche es erneut.', 'output');
       default:
@@ -205,11 +212,12 @@ export async function analyzeWithClaude(input: ClaudeAnalyzeInput, signal?: Abor
     try {
       raw = JSON.parse(text);
     } catch {
-      throw new AnalysisError('Claude hat keine lesbare Analyse geliefert. Bitte versuche es erneut.', 'output');
+      throw new AnalysisError(`Claude hat keine lesbare ${input.what} geliefert. Bitte versuche es erneut.`, 'output');
     }
 
     return {
-      analysis: normalizeAnalysis(raw, response.model),
+      raw,
+      model: response.model,
       usage: {
         model: response.model,
         inputTokens:
@@ -223,6 +231,24 @@ export async function analyzeWithClaude(input: ClaudeAnalyzeInput, signal?: Abor
   } catch (e) {
     throw toAnalysisError(e);
   }
+}
+
+export async function analyzeWithClaude(input: ClaudeAnalyzeInput, signal?: AbortSignal): Promise<ClaudeAnalyzeResult> {
+  const { raw, model, usage } = await callClaudeStructured(
+    {
+      apiKey: input.apiKey,
+      model: input.model,
+      system: SYSTEM_PROMPT,
+      schema: ANALYSIS_JSON_SCHEMA,
+      what: 'Analyse',
+      content: [
+        { type: 'image', source: { type: 'base64', media_type: input.mediaType, data: input.imageBase64 } },
+        { type: 'text', text: buildUserText(input.effect, input.context) },
+      ],
+    },
+    signal,
+  );
+  return { analysis: normalizeAnalysis(raw, model), usage };
 }
 
 /** "0,03 $" style formatting for the UI. */

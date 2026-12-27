@@ -74,6 +74,7 @@ export default function RootLayout() {
               <Stack.Screen name="effect" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen name="analyze" options={{ animation: 'fade', gestureEnabled: false }} />
               <Stack.Screen name="analysis/[id]" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen name="recommendations/[id]" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen name="taste-profile" options={{ animation: 'slide_from_right' }} />
             </Stack>

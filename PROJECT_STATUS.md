@@ -1,7 +1,7 @@
 # SCENIQ – Projektstatus
 
 > **Für die nächste Session zuerst lesen.** Dieses Dokument ist die Übergabe zwischen Sessions.
-> Letzte Aktualisierung: **27.12.2026 – Bildanalyse mit Claude (API-Key) umgesetzt (Phase 4 vorgezogen)**
+> Letzte Aktualisierung: **27.12.2026 – Musikprofil (Phase 3) und Song-Empfehlungen (Phase 5) umgesetzt**
 
 ---
 
@@ -9,7 +9,7 @@
 
 | | |
 | --- | --- |
-| **Aktuelle Phase** | Phase 1 ✅ · **Phase 4 (Bildanalyse) ✅ vorgezogen** – wartet auf Freigabe für die nächste Phase |
+| **Aktuelle Phase** | Phase 1 ✅ · Phase 3 ✅ · Phase 4 ✅ · Phase 5 ✅ – wartet auf den echten Test durch den Nutzer und Freigabe für Phase 6 (Qualität) |
 | **Name** | **SCENIQ** (bis 17.11. Arbeitstitel „STORYTUNE“) |
 | **Repository** | <https://github.com/eliasab029/SCENIQ> (öffentlich, Branch `main`) |
 | **App-Link** | <https://eliasab029.github.io/SCENIQ/> |
@@ -17,7 +17,7 @@
 | **Stack** | Expo SDK 58 (Web-Export) · React Native Web · React 19 · TypeScript 6 · Expo Router 58 |
 | **Hosting** | GitHub Pages (kostenlos), automatischer Build per GitHub Actions |
 | **Bild-KI** | **Claude (Anthropic)** mit eigenem API-Key des Nutzers, direkt vom Handy aufgerufen (Entscheidung 27.12., E4) |
-| **Laufende Kosten** | Hosting 0 €. Pro Analyse je nach Modell ca. 0,1–3 Cent vom Prepaid-Guthaben des Nutzers bei Anthropic |
+| **Laufende Kosten** | Hosting 0 €. Pro Foto (Analyse + Songs) mit Sonnet ca. 3–4 Cent, mit Opus ca. 6 Cent, vom Prepaid-Guthaben des Nutzers. Musikdatenbanken kostenlos |
 
 ---
 
@@ -48,8 +48,9 @@ SCENIQ (Arbeitstitel bis 17.11.: STORYTUNE) ist ein persönlicher KI-Musikberate
 │   ├─ analysis   Foto verkleinern → Claude (JSON-Schema) → normalisieren   │
 │   │             → als AnalysisRecord in IndexedDB speichern                  │
 │   ├─ effects    Wirkungs-Kategorien                                          │
-│   ├─ music      Song-Katalog (im Code) + Empfehlungsalgorithmus              │
-│   └─ profile    Musikprofil + Feedback-Lernen                                │
+│   ├─ music      Claude schlägt 15 Songs vor → jeder wird in iTunes/MusicBrainz│
+│   │             nachgeprüft → nur bestätigte Songs (max. 10) werden gezeigt  │
+│   └─ profile    Musikprofil, Feedback, Favoriten                             │
 │     │                                                                        │
 │     ▼                                                                        │
 │  Data (src/data)                                                             │
@@ -60,7 +61,8 @@ SCENIQ (Arbeitstitel bis 17.11.: STORYTUNE) ist ein persönlicher KI-Musikberate
 └───────────────┬──────────────────────────────────────────────────────────────┘
                 │ verkleinertes Foto (≈1200 px) + Wirkung + Anlass, mit dem API-Key des Nutzers
                 ▼
-        api.anthropic.com (Claude) → strukturierte Bildanalyse
+        api.anthropic.com (Claude) → strukturierte Bildanalyse, danach Song-Vorschläge
+        itunes.apple.com / musicbrainz.org → Prüfung jedes Songs (kostenlos, ohne Konto)
         ▲ einmaliger Abruf der App-Dateien
         │
   GitHub Pages  ◄── GitHub Actions baut bei jedem Push auf main (deploy-web.yml)
@@ -71,7 +73,7 @@ SCENIQ (Arbeitstitel bis 17.11.: STORYTUNE) ist ein persönlicher KI-Musikberate
 - Bildschirme kennen nur Schnittstellen, nie konkrete KI-Anbieter oder Speicher-Technik → beides austauschbar.
 - Die Empfehlung liest nur das strukturierte `ImageAnalysis`-Objekt, nie Rohtext einer KI.
 - Jede Analyse speichert Quelle (`cloud` | `demo`) und das Modell, das sie erstellt hat → nichts wird als KI ausgegeben, was keine ist.
-- **Claude nennt keine Songs oder Künstler** (Vorgabe im Prompt). Songs kommen ausschließlich aus dem geprüften Katalog (Phase 5) – so werden keine Songs erfunden.
+- **Kein Song wird gezeigt, der nicht in einer Musikdatenbank gefunden wurde.** Titel, Künstler, Jahr, Genre und Cover kommen aus der Datenbank, nur Ansatz und Begründung von Claude. Die Bildanalyse selbst nennt weiterhin keine Songs.
 - Der API-Key steht nie im Code oder im Repository (das Repository ist öffentlich). Er liegt nur im Speicher des Handys.
 - Der Code bleibt Expo/React Native: Eine echte App für App Store / Play Store ist später ohne Neuschreiben möglich.
 
@@ -100,12 +102,14 @@ SCENIQ/
    │  ├─ effect.tsx             ← Gewünschte Wirkung + optionaler Anlass
    │  ├─ analyze.tsx            ← läuft die Analyse (Ladeanimation, Fehler, erneut versuchen)
    │  ├─ analysis/[id].tsx      ← Ergebnis: alle erkannten Merkmale, korrigierbar, löschbar
-   │  ├─ settings.tsx           ← API-Key, Modellwahl, Home-Bildschirm-Hinweis, Speicher, Löschen
-   │  └─ taste-profile.tsx      ← Musikprofil (Vorschau, Editor folgt Phase 3)
+   │  ├─ recommendations/[id].tsx ← Songs zu einer Analyse: suchen, prüfen, anzeigen, neu vorschlagen
+   │  ├─ settings.tsx           ← API-Key, Modellwahl, Home-Bildschirm-Hinweis, Speicher, Löschen/Zurücksetzen
+   │  └─ taste-profile.tsx      ← Musikprofil in 5 Schritten (auch Ersteinrichtung mit ?next=<Analyse>)
    ├─ components/
    │  ├─ ui/                    ← Designsystem-Bausteine (siehe 4.)
    │  ├─ brand/Logo.tsx         ← Logo-Zeichen + Schriftzug
    │  ├─ analysis/AnalysisRow.tsx ← Eintrag im Verlauf / „Letzte Analysen“
+   │  ├─ music/SongCard.tsx     ← Song-Karte: Cover, Ansatz, Begründung, Spotify, Feedback, Favorit
    │  └─ navigation/TabBar.tsx  ← schwebende Tab-Leiste mit zentralem „+“
    ├─ features/
    │  ├─ analysis/types.ts      ← ImageAnalysis (Schema v2) + deutsche Anzeigetexte
@@ -115,10 +119,14 @@ SCENIQ/
    │  ├─ analysis/prepareImage.ts ← verkleinert das Foto (expo-image-manipulator, Web + nativ)
    │  ├─ analysis/repository.ts ← gespeicherte Analysen (IndexedDB) + Hooks
    │  ├─ analysis/draft.ts      ← Foto/Wirkung/Anlass der laufenden Analyse (nur im Speicher)
-   │  ├─ music/vocabulary.ts    ← feste Schlagwörter (Brücke Bildanalyse ↔ Song-Katalog)
+   │  ├─ music/vocabulary.ts    ← feste Schlagwörter der Bildanalyse
+   │  ├─ music/types.ts         ← RecommendedSong, RecommendationSet, 5 Ansätze, songKey, Spotify-Link
+   │  ├─ music/recommend.ts     ← Prompt + Schema für Song-Vorschläge, Filter, Ablauf
+   │  ├─ music/verify.ts        ← Prüfung in iTunes (fetch, sonst JSONP) und MusicBrainz (1/s), Abgleich
+   │  ├─ profile/types.ts       ← MusicProfile v2, Feedback
+   │  ├─ profile/options.ts     ← Genres, Jahrzehnte, Sprachen, Bekanntheit, Entdeckerlust
+   │  ├─ profile/repository.ts  ← Profil, Feedback, Favoriten speichern + Hooks
    │  ├─ effects/effects.ts     ← 11 Wirkungen + „Überrasche mich“ (stabile IDs)
-   │  ├─ music/types.ts         ← Song, Recommendation, Spotify-Link
-   │  └─ profile/types.ts       ← MusicProfile, FeedbackKind
    ├─ data/
    │  ├─ store/types.ts         ← DocumentStore-Schnittstelle
    │  ├─ store/index.web.ts     ← IndexedDB (Browser)
@@ -160,11 +168,13 @@ Alle Werte in `src/theme/tokens.ts`. Komponenten verwenden **niemals** feste Far
 - Web: IndexedDB-Datenbank `sceniq` (Version 1, ein Object Store pro Sammlung). Beim Start wird der Browser gebeten, die Daten dauerhaft zu behalten (`navigator.storage.persist`).
 - Native (später): SQLite-Tabelle `documents(collection, id, value_json, updated_at)`.
 - `analyses` ist in Benutzung: ein `AnalysisRecord` pro Analyse = `{ id, createdAt, thumbnail (kleines JPEG als data-URI, 360 px), aspect, effect, context, analysis, edited, usage { model, inputTokens, outputTokens, costUsd } }`.
-- Die übrigen Repositories (Feedback, Profil) entstehen in Phase 3 auf dieser Schnittstelle.
+- Jede Analyse kann `recommendations` enthalten: `{ createdAt, songs[], droppedCount, filteredCount, usage }`, jeder Song `{ key, title, artist, album, year, genre, artworkUrl, source: itunes|musicbrainz, approach, reason }`.
+- `profile` (id `me`): MusicProfile v2 = Lieblingsgenres, ausgeschlossene Genres, Lieblingskünstler, Bekanntheit, Entdeckerlust, Jahrzehnte, Sprachen, Notizen.
+- `feedback` (id = songKey): `{ title, artist, genre, kind: like|dislike|more|not_my_style, createdAt }`.
+- `favorites` (id = songKey): `{ song, savedAt }`.
 
 **Einstellungen**: `sceniq.settings.v2` → `{ claudeApiKey, claudeModel }` (localStorage, nur auf dem Gerät).
 
-**Song-Katalog**: TypeScript-Datei im Code – überprüfbar, versionierbar. Unsichere Angaben stehen in `unverifiedFields`.
 
 **Bildanalyse-Schema v2** (`src/features/analysis/types.ts`):
 - `content`: Zusammenfassung, Art des Fotos, Ort, Tageszeit, Wetter, Situation, Personen (Anzahl + Haltung/Stil, ohne Aussehen zu bewerten), Motive
@@ -186,9 +196,12 @@ Alle Werte in `src/theme/tokens.ts`. Komponenten verwenden **niemals** feste Far
 | E4 | **Bild-KI: Claude mit eigenem API-Key** – *geändert 27.12., ersetzt „KI im Browser“ (und davor Ollama)* | Wunsch des Nutzers: kein Herunterladen eines Modells, möglichst einfach, beste Analyse. Verglichen wurden Claude (kostenpflichtig, Prepaid) und Gemini (Gratis-Stufe, Daten dürfen dort zur Produktverbesserung genutzt werden); **der Nutzer hat Claude gewählt** und damit die ursprüngliche Regel „keine kostenpflichtigen APIs“ bewusst aufgehoben. Umsetzung: Aufruf direkt aus dem Browser (`@anthropic-ai/sdk` mit `dangerouslyAllowBrowser`, vertretbar, weil nur der eigene Key des Nutzers auf seinem eigenen Gerät benutzt wird); strukturierte Ausgabe per JSON-Schema; Modell wählbar (Opus 5.6 Standard · Sonnet 5.6 · Haiku 5.5); Aufwand `effort: medium`; bei Opus/Sonnet ist der serverseitige Ersatz bei Ablehnungen aktiv (`fallbacks: "default"`). Anthropic speichert Anfragen bis zu 30 Tage; Fotos werden nicht zum Training benutzt. |
 | E14 | Foto vor dem Senden auf ≈1200 px verkleinern | Reicht für alle Details, spart Bild-Tokens (Kosten) und Upload-Zeit. |
 | E15 | Claude liefert Analyse, **keine Songs** | Eine KI kann Songs erfinden; die Regel „keine erfundenen Songs“ wird so sicher eingehalten. Die Songauswahl bleibt beim eigenen Algorithmus (Phase 5). |
+| E17 | **Songs: Claude schlägt vor, SCENIQ prüft** – *27.12., Entscheidung des Nutzers* | Claude schlägt 15 Songs aus allem vor, was es kennt (5 Ansätze, Begründung). Jeder Vorschlag wird in der iTunes Search API nachgeschlagen (kostenlos, kein Konto; per `fetch`, bei fehlenden CORS-Headern automatisch per JSONP), sonst in MusicBrainz (max. 1 Anfrage/s). Abgleich von Titel und Hauptkünstler nach Normalisierung. Nicht gefundene Songs werden aussortiert und gezählt; Titel/Künstler/Jahr/Cover kommen aus der Datenbank. So bleibt die Regel „keine erfundenen Songs“ erfüllt. |
+| E18 | Lernen über Feedback im Prompt statt Gewichtungs-Formel | Profil, die letzten Feedbacks (Gefällt mir, Mehr davon, Nicht mein Stil, Gefällt mir nicht) und die zuletzt gezeigten Songs werden bei jeder Anfrage mitgeschickt. „Gefällt mir nicht“ und doppelte Künstler werden zusätzlich im Code herausgefiltert. Die Gewichtungstabelle aus Abschnitt 7 ist damit nur noch Leitlinie im Prompt, kein Code. |
+| E19 | Musikprofil auf einer Seite in 5 Schritten | Weniger Klicks als ein mehrseitiger Assistent; alles optional; „Ohne Profil weiter“ möglich. |
 | E16 | Ergebnisse korrigierbar | Nutzer kann Begriffe entfernen und Energie/Stimmung anpassen; die Analyse wird dann als „von dir korrigiert“ markiert. |
 | E5 | **IndexedDB** statt SQLite im Browser – *geändert 17.11.* | SQLite läuft im Browser nur mit speziellen Server-Headern (SharedArrayBuffer), die GitHub Pages nicht setzen kann. IndexedDB ist in allen Browsern eingebaut. |
-| E6 | Song-Katalog im Code | Überprüfbar, keine erfundenen Daten. |
+| E6 | ~~Song-Katalog im Code~~ → ersetzt durch E17 (27.12.) | Der Nutzer wollte nicht auf ~250 Songs beschränkt sein. |
 | E7 | Eigene Tab-Leiste (`expo-router/js-tabs`) | Volle gestalterische Kontrolle; zentrales „+“. |
 | E8 | Eigene Kopfzeilen (`ScreenHeader`) | Einheitliches Design. |
 | E9 | Foto-Entwurf im Speicher (`draft.ts`), nicht in der URL | Bild-Adressen sind im Browser sehr lang (blob/data). |
@@ -199,7 +212,9 @@ Alle Werte in `src/theme/tokens.ts`. Komponenten verwenden **niemals** feste Far
 
 ---
 
-## 7. Empfehlungsalgorithmus – Entwurf (umgesetzt in Phase 5)
+## 7. Empfehlungslogik (seit 27.12. von Claude umgesetzt, siehe E17/E18)
+
+Die folgende Gewichtung war der ursprüngliche Entwurf für einen eigenen Algorithmus. Sie steckt jetzt sinngemäß im Prompt (`music/recommend.ts`):
 
 | Faktor | Gewicht | Quelle |
 | --- | --- | --- |
@@ -239,6 +254,19 @@ Alle Werte in `src/theme/tokens.ts`. Komponenten verwenden **niemals** feste Far
 - [x] **Verlauf** und „Letzte Analysen“ auf der Startseite zeigen gespeicherte Analysen; „Alle Analysen löschen“ in den Einstellungen funktioniert
 - [x] Texte angepasst: Die App sagt jetzt ehrlich, dass eine verkleinerte Kopie des Fotos zur Analyse an Anthropic geht
 
+### Fertig (27.12. – Phase 3 Musikprofil + Phase 5 Song-Empfehlungen)
+
+- [x] **Musikprofil:** 5 Schritte (Lieblingsgenres, ausgeschlossene Genres, Lieblingskünstler, Bekanntheit + Entdeckerlust, Jahrzehnte + Sprache + Notizen); erscheint beim ersten „Songs finden“; „Ohne Profil weiter“ möglich; jederzeit änderbar über Profil
+- [x] **Songs finden:** Claude schlägt 15 Songs vor → Prüfung in iTunes/MusicBrainz mit Fortschrittsanzeige → bis zu 10 bestätigte Songs, gespeichert mit der Analyse; „Neue Vorschläge“ (berücksichtigt Feedback und zuletzt gezeigte Songs)
+- [x] **Song-Karte:** Cover, Ansatz, Titel, Künstler, Jahr, Genre, Begründung, „In Spotify öffnen“ (Such-Link), Feedback (Gefällt mir · Mehr davon · Gefällt mir nicht · Nicht mein Stil, erneut tippen = zurücknehmen), Herz
+- [x] **Favoriten-Tab**, Zähler auf Start- und Profilseite; „Musikprofil zurücksetzen“ funktioniert (löscht Profil + Feedback, Favoriten bleiben)
+
+### Geprüft (27.12., Phase 3 + 5)
+
+- `tsc` ✅ · `expo lint` ✅ · Web-Build ✅
+- Kompletter Ablauf mit **simulierten** Antworten von Claude, iTunes und MusicBrainz (Playwright, Handyformat): Profil anlegen → Songs → 10 bestätigte Songs; ein erfundener Song wurde aussortiert und gezählt; doppelter Künstler herausgefiltert; ein nur in MusicBrainz vorhandener Song erkannt; „- 2004 Remaster“ aus Titeln entfernt; Feedback und zuletzt gezeigte Songs stehen in der nächsten Anfrage; „Gefällt mir nicht“-Song kommt nicht wieder; Favorit erscheint im Tab. iTunes einmal per `fetch` und einmal mit erzwungenem Fehler → JSONP-Ersatz greift. Keine Laufzeitfehler.
+- **Nicht geprüft:** echte Antworten von iTunes und MusicBrainz und echte Song-Vorschläge von Claude – der Container erreicht diese Server nicht. Erster echter Test durch den Nutzer.
+
 ### Geprüft (27.12.)
 
 - `tsc` ✅ · `expo lint` ✅ · Web-Build ✅
@@ -254,8 +282,7 @@ Alle Werte in `src/theme/tokens.ts`. Komponenten verwenden **niemals** feste Far
 
 ### Bewusst noch nicht gebaut (in der App gekennzeichnet)
 
-- „Songs finden“ auf dem Ergebnis-Bildschirm deaktiviert → „Song-Empfehlungen folgen in Phase 5“
-- „Musikprofil zurücksetzen“, Musikprofil-Editor → „Phase 3“
+- Nichts mehr – alle sichtbaren Knöpfe funktionieren. (Kein Abspielen von Musik, bewusst: nur Spotify-Such-Links.)
 
 ---
 
@@ -263,12 +290,16 @@ Alle Werte in `src/theme/tokens.ts`. Komponenten verwenden **niemals** feste Far
 
 | # | Punkt | Auswirkung | Lösung / wann |
 | --- | --- | --- | --- |
-| O1 | Erste Veröffentlichung auf GitHub Pages muss bestätigt werden. | Link funktioniert erst, wenn „Settings → Pages → Source: GitHub Actions“ gesetzt ist und der Build im Reiter „Actions“ grün ist. | Beim Start der nächsten Session prüfen. |
-| O2 | **Noch nicht auf einem echten Handy getestet**, nur im Browser im Handyformat. | Safe Areas, Kamera, Home-Bildschirm-Modus ungeprüft. | Sobald der Link steht. |
-| O3 | **iPhone/Safari löscht Website-Daten nach 7 Tagen ohne Nutzung**, wenn die App nicht auf dem Home-Bildschirm liegt. | Verlauf/Profil könnten verloren gehen. | Hinweis in den Einstellungen; in Phase 3 zusätzlich Export/Import des Profils prüfen. |
+| O1 | ~~Erste Veröffentlichung bestätigen~~ | Gelöst: läuft seit 17.11., jeder Push wird automatisch veröffentlicht. | – |
+| O2 | Nur vom Nutzer auf seinem Handy getestet (Modell unbekannt), Home-Bildschirm-Modus funktioniert. | Andere Geräte/Browser ungeprüft. | Phase 6. |
+| O3 | **iPhone/Safari löscht Website-Daten nach 7 Tagen ohne Nutzung**, wenn die App nicht auf dem Home-Bildschirm liegt. | Verlauf/Profil könnten verloren gehen. | Hinweis in den Einstellungen; Export/Import von Profil und Favoriten in Phase 6. |
 | O4 | ~~Fotos nur als temporäre `blob:`-Adressen~~ | Gelöst 27.12.: Ein kleines Vorschaubild (360 px) wird mit der Analyse gespeichert. | – |
 | O5 | ~~Echter Claude-Aufruf ungetestet~~ | Gelöst 27.12.: Nutzer hat mit eigenem Key getestet (Sonnet 5.6): Key-Prüfung ok, Analyse stimmt, Kosten ca. 1,5–2 Cent pro Foto (passt zur Schätzung). Einmal zu viel hineininterpretiert („Rave“, war keiner) → Prompt-Regel gegen Überinterpretation ergänzt; Anlass-Feld hat Vorrang. | Beobachten. |
 | O8 | Der API-Key liegt im localStorage des Browsers. Wer das entsperrte Handy hat, könnte ihn auslesen. | Schaden begrenzt auf das Prepaid-Guthaben. | Nur kleines Guthaben aufladen; Key bei Verlust auf platform.claude.com sperren. |
+| O10 | **Echte Musikdatenbanken ungetestet.** Unklar, ob iTunes im Handy-Browser per `fetch` oder erst per JSONP antwortet. | Wenn beide nicht gehen, kommt die Meldung „Musikdatenbanken nicht erreichbar“. | Nutzer testet; ggf. andere Datenbank (z. B. Deezer). |
+| O11 | iTunes erlaubt nur ca. 20 Anfragen pro Minute; eine Suche braucht bis zu 15. Zweimal schnell hintereinander „Neue Vorschläge“ kann deshalb langsamer werden (Ausweichen auf MusicBrainz mit 1/s). | Wartezeit, kein Fehler. | Beobachten; ggf. Ergebnisse zwischenspeichern. |
+| O12 | Claude kennt Songs nur bis zu seinem Wissensstand; ganz neue Releases fehlen. Sehr unbekannte Geheimtipps werden öfter nicht gefunden und aussortiert. | Weniger Treffer bei „Geheimtipps“. | Anzahl aussortierter Songs steht unter der Liste. |
+| O13 | Der Abgleich ist absichtlich streng (Titel + Hauptkünstler). Bei ungewöhnlichen Schreibweisen kann ein echter Song aussortiert werden. | Gelegentlich 8–9 statt 10 Songs. | Beobachten. |
 | O9 | Die Anleitung in den Einstellungen nennt Menüpunkte von platform.claude.com („Billing“, „API Keys“) aus dem Gedächtnis. | Bezeichnungen können leicht abweichen. | Nutzer meldet, falls etwas anders heißt. |
 | O6 | Native App-Icons/Splash (für eine spätere Store-App) sind noch Expo-Standard. | Betrifft nur native Builds. | Phase 6. |
 | O7 | `npm install` meldet 3 „moderate“ Hinweise in Entwicklungs-Abhängigkeiten. | Betrifft nicht die App. | Nicht mit `--force` beheben. |
@@ -279,16 +310,14 @@ Alle Werte in `src/theme/tokens.ts`. Komponenten verwenden **niemals** feste Far
 
 ### Jetzt (Nutzer)
 
-1. Nach dem automatischen Build <https://eliasab029.github.io/SCENIQ/> öffnen (vom Home-Bildschirm aus).
-2. Auf platform.claude.com Konto anlegen, kleines Guthaben aufladen, API-Key erstellen.
-3. In SCENIQ: **Einstellungen → API-Key** einfügen → „Speichern & prüfen“.
-4. Zwei, drei echte Story-Fotos analysieren und zurückmelden: Stimmt die Analyse? Wie lange dauert sie? Was steht unten als Kosten?
+1. App neu öffnen (neue Version), ein Foto analysieren, auf **„Songs finden“** tippen und das Musikprofil ausfüllen.
+2. Zurückmelden: Kommen Songs? Wie viele wurden aussortiert (steht unter der Liste)? Passen sie? Öffnet „In Spotify öffnen“ die richtige Suche? Erscheinen Cover? Was steht bei den Kosten?
+3. Ein paar Feedback-Knöpfe drücken und „Neue Vorschläge“ ausprobieren.
 
 ### Danach (wartet auf Freigabe)
 
-- **Phase 5 – Song-Empfehlungen** wäre der logische nächste Schritt, damit „Songs finden“ funktioniert: geprüfter Song-Katalog mit denselben Schlagwörtern, Algorithmus nach Abschnitt 7, Song-Karten mit Spotify-Such-Link und Feedback. Dafür braucht es vorher das **Musikprofil (Phase 3)** zumindest in einfacher Form.
-- Offene Frage an den Nutzer: Soll Claude später zusätzlich aus dem *geprüften Katalog* passende Songs auswählen und begründen (kostet etwas mehr pro Analyse), oder macht das nur der eigene Algorithmus?
-- Phase 2 (UI-Feinschliff) ist durch die Analyse-Bildschirme teilweise erledigt; der Rest (Song-Karten, Onboarding) ergibt erst mit Phase 3/5 Sinn.
+- Fehler aus dem echten Test beheben.
+- **Phase 6 – Qualität:** echte Geräte (iPhone/Android), Barrierefreiheit, Ladezeiten, Datensicherung (Export/Import von Profil und Favoriten wegen O3), App-Icons/Splash für eine spätere Store-App.
 
 ---
 

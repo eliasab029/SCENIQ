@@ -20,6 +20,7 @@ import { formatUsd, modelDisplayName } from '@/features/analysis/claude';
 import { analysisRepository, useAnalysis, type AnalysisRecord } from '@/features/analysis/repository';
 import { LABELS, type ImageAnalysis } from '@/features/analysis/types';
 import { getEffect } from '@/features/effects/effects';
+import { useProfile } from '@/features/profile/repository';
 import { moodTagLabel, type MoodTag } from '@/features/music/vocabulary';
 import { confirmAction } from '@/lib/confirm';
 import { haptics } from '@/lib/haptics';
@@ -52,6 +53,7 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<ImageAnalysis>(record.analysis);
   const [saving, setSaving] = useState(false);
+  const { profile, loading: profileLoading } = useProfile();
   const a = editing ? draft : record.analysis;
   const effect = getEffect(record.effect);
 
@@ -88,6 +90,13 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
 
   const created = new Date(record.createdAt);
 
+  const findSongs = () => {
+    // First time without a profile: set it up first, then continue to the songs.
+    if (!record.recommendations && !profile)
+      router.push({ pathname: '/taste-profile', params: { next: record.id } });
+    else router.push({ pathname: '/recommendations/[id]', params: { id: record.id } });
+  };
+
   return (
     <Screen
       footer={
@@ -97,10 +106,14 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
             <Button label="Speichern" icon="check" size="lg" loading={saving} onPress={save} style={styles.flex} />
           </View>
         ) : (
-          <View style={styles.footer}>
-            <Button label="Songs finden" size="lg" icon="music" fullWidth disabled />
-            <StatusPill status="planned" label="Song-Empfehlungen folgen in Phase 5" style={styles.center} />
-          </View>
+          <Button
+            label={record.recommendations ? `${record.recommendations.songs.length} Songs ansehen` : 'Songs finden'}
+            size="lg"
+            icon="music"
+            fullWidth
+            disabled={profileLoading}
+            onPress={findSongs}
+          />
         )
       }>
       <ScreenHeader
@@ -456,8 +469,6 @@ function Meter({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  center: { alignSelf: 'center' },
-  footer: { gap: spacing.md },
   footerRow: { flexDirection: 'row', gap: spacing.md },
   headerActions: { flexDirection: 'row', gap: spacing.sm },
   editHint: { borderColor: colors.accent, backgroundColor: colors.accentSoft },

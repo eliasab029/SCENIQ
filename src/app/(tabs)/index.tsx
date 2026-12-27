@@ -16,6 +16,7 @@ import {
   SectionHeader,
 } from '@/components/ui';
 import { useAnalyses } from '@/features/analysis/repository';
+import { useFavorites, useProfile } from '@/features/profile/repository';
 import { colors, fonts, gradients, motion, radii, shadows, spacing } from '@/theme';
 
 function greeting(date = new Date()): string {
@@ -31,6 +32,8 @@ const enter = (i: number) => FadeInDown.duration(motion.slow).delay(i * motion.s
 
 export default function HomeScreen() {
   const { records, loading } = useAnalyses();
+  const { profile } = useProfile();
+  const { favorites } = useFavorites();
 
   return (
     <Screen withTabBar>
@@ -80,14 +83,14 @@ export default function HomeScreen() {
           <Feather name="sliders" size={18} color={colors.accent} />
           <AppText variant="bodyMedium">Musikprofil</AppText>
           <AppText variant="caption" tone="tertiary">
-            Noch nicht eingerichtet
+            {profile ? `${profile.favoriteGenres.length} Lieblingsgenres` : 'Noch nicht eingerichtet'}
           </AppText>
         </Card>
         <Card style={styles.quickCard} onPress={() => router.push('/favorites')} accessibilityLabel="Favoriten">
           <Feather name="heart" size={18} color={colors.accent} />
           <AppText variant="bodyMedium">Favoriten</AppText>
           <AppText variant="caption" tone="tertiary">
-            0 Songs
+            {favorites.length === 1 ? '1 Song' : `${favorites.length} Songs`}
           </AppText>
         </Card>
       </Animated.View>

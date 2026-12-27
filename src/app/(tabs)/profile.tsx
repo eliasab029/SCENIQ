@@ -5,10 +5,13 @@ import { LogoMark } from '@/components/brand/Logo';
 import { AppText, Card, ListRow, Screen, SectionHeader } from '@/components/ui';
 import { useSettings } from '@/data/settings';
 import { getClaudeModel } from '@/features/analysis/claude';
+import { useFavorites, useProfile } from '@/features/profile/repository';
 import { colors, spacing } from '@/theme';
 
 export default function ProfileScreen() {
   const { settings } = useSettings();
+  const { profile } = useProfile();
+  const { favorites } = useFavorites();
   return (
     <Screen withTabBar>
       <AppText variant="display">Profil</AppText>
@@ -29,11 +32,16 @@ export default function ProfileScreen() {
           <ListRow
             icon="sliders"
             title="Musikprofil"
-            subtitle="Genres, Künstler, Stimmungen"
+            subtitle={profile ? 'Genres, Künstler, Jahrzehnte – bearbeiten' : 'Noch nicht eingerichtet'}
             onPress={() => router.push('/taste-profile')}
           />
           <Divider />
-          <ListRow icon="heart" title="Favoriten" onPress={() => router.push('/favorites')} />
+          <ListRow
+            icon="heart"
+            title="Favoriten"
+            subtitle={favorites.length === 1 ? '1 Song' : `${favorites.length} Songs`}
+            onPress={() => router.push('/favorites')}
+          />
           <Divider />
           <ListRow icon="clock" title="Analyseverlauf" onPress={() => router.push('/history')} />
         </Card>
