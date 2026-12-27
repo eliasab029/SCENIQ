@@ -70,6 +70,20 @@ interface ItunesTrack {
 }
 
 let itunesMode: 'fetch' | 'jsonp' = 'fetch';
+
+/**
+ * Apple allows roughly 20 searches per minute. We stay below that and switch to MusicBrainz
+ * instead of risking blocked requests (which would look like "song not found").
+ */
+const ITUNES_PER_MINUTE = 18;
+const itunesCalls: number[] = [];
+let itunesBlockedUntil = 0;
+
+function itunesAvailable(): boolean {
+  const now = Date.now();
+  while (itunesCalls.length && itunesCalls[0] < now - 60_000) itunesCalls.shift();
+  return now >= itunesBlockedUntil && itunesCalls.length < ITUNES_PER_MINUTE;
+}
 let jsonpCounter = 0;
 
 /** JSONP fallback for browsers where the iTunes API sends no CORS headers. */
@@ -108,9 +122,11 @@ function jsonp<T>(url: string, signal?: AbortSignal): Promise<T> {
 
 async function itunesSearch(term: string, signal?: AbortSignal): Promise<ItunesTrack[]> {
   const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=10&country=DE`;
+  itunesCalls.push(Date.now());
   if (itunesMode === 'fetch') {
     try {
       const res = await fetch(url, { signal });
+      if (res.status === 403 || res.status === 429) itunesBlockedUntil = Date.now() + 60_000;
       if (!res.ok) throw new Error(`iTunes ${res.status}`);
       const data = (await res.json()) as { results?: ItunesTrack[] };
       return data.results ?? [];
@@ -199,49 +215,73 @@ async function verifyWithMusicBrainz(q: SongQuery, signal?: AbortSignal): Promis
 
 // ---------------------------------------------------------------------------
 
+/**
+ * found = confirmed · not_found = a database answered and doesn't know the song ·
+ * unchecked = no database could be asked (offline, rate limit) – says nothing about the song.
+ */
+export type VerifyResult =
+  | { status: 'found'; track: VerifiedTrack }
+  | { status: 'not_found' }
+  | { status: 'unchecked' };
+
 export interface VerifyOptions {
   signal?: AbortSignal;
   onProgress?: (done: number, total: number) => void;
 }
 
+async function verifyOne(q: SongQuery, signal?: AbortSignal): Promise<VerifyResult> {
+  let answered = false;
+  if (itunesAvailable()) {
+    try {
+      const t = await verifyWithItunes(q, signal);
+      if (t) return { status: 'found', track: t };
+      answered = true;
+    } catch (e) {
+      if (signal?.aborted) throw e;
+    }
+  }
+  try {
+    const t = await verifyWithMusicBrainz(q, signal);
+    if (t) return { status: 'found', track: t };
+    answered = true;
+  } catch (e) {
+    if (signal?.aborted) throw e;
+  }
+  return answered ? { status: 'not_found' } : { status: 'unchecked' };
+}
+
+const sleep = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal?.addEventListener('abort', () => {
+      clearTimeout(t);
+      reject(new DOMException('Aborted', 'AbortError'));
+    });
+  });
+
 /**
- * Verifies all queries (iTunes 3 at a time, MusicBrainz as backup). Result array has the same
- * order as the input; null = not confirmed. Throws only if both databases are unreachable.
+ * Verifies all queries (iTunes 2 at a time within its rate limit, MusicBrainz as backup).
+ * Songs that could not be checked at all are retried once after a short pause.
+ * Result array has the same order as the input.
  */
 export async function verifySongs(queries: SongQuery[], { signal, onProgress }: VerifyOptions = {}) {
-  const results: (VerifiedTrack | null)[] = new Array(queries.length).fill(null);
+  const results: VerifyResult[] = new Array(queries.length).fill({ status: 'unchecked' });
   let done = 0;
-  let failures = 0;
   let next = 0;
 
   async function worker() {
     while (next < queries.length) {
       const i = next++;
-      const q = queries[i];
-      let found: VerifiedTrack | null = null;
-      let itunesFailed = false;
-      try {
-        found = await verifyWithItunes(q, signal);
-      } catch (e) {
-        if (signal?.aborted) throw e;
-        itunesFailed = true;
-      }
-      if (!found) {
-        try {
-          found = await verifyWithMusicBrainz(q, signal);
-        } catch (e) {
-          if (signal?.aborted) throw e;
-          if (itunesFailed) failures++;
-        }
-      }
-      results[i] = found;
+      results[i] = await verifyOne(queries[i], signal);
       onProgress?.(++done, queries.length);
     }
   }
+  await Promise.all([worker(), worker()]);
 
-  await Promise.all([worker(), worker(), worker()]);
-  if (failures === queries.length && queries.length > 0) {
-    throw new Error('Die Musikdatenbanken sind gerade nicht erreichbar. Prüfe deine Internetverbindung.');
+  const retry = results.flatMap((r, i) => (r.status === 'unchecked' ? [i] : []));
+  if (retry.length) {
+    await sleep(2500, signal);
+    for (const i of retry) results[i] = await verifyOne(queries[i], signal);
   }
   return results;
 }

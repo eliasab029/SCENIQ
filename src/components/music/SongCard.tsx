@@ -1,10 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText, IconButton, PressableScale } from '@/components/ui';
-import { APPROACHES, spotifySearchUrl, type RecommendedSong } from '@/features/music/types';
+import { openSpotify } from '@/features/music/openSpotify';
+import { APPROACHES, type RecommendedSong } from '@/features/music/types';
 import { profileRepository } from '@/features/profile/repository';
 import { FEEDBACK_LABELS, type FeedbackKind } from '@/features/profile/types';
 import { haptics } from '@/lib/haptics';
@@ -36,10 +37,6 @@ export function Cover({ url, size }: { url?: string; size: number }) {
       accessibilityLabel="Cover"
     />
   );
-}
-
-export function openInSpotify(song: { title: string; artist: string }) {
-  Linking.openURL(spotifySearchUrl(song)).catch(() => {});
 }
 
 export function SongCard({
@@ -97,7 +94,7 @@ export function SongCard({
       </AppText>
 
       <PressableScale
-        onPress={() => openInSpotify(song)}
+        onPress={() => openSpotify(song)}
         accessibilityLabel={`${song.title} in Spotify suchen`}
         scaleTo={0.98}
         style={styles.spotify}>

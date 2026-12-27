@@ -1,4 +1,4 @@
-import { callClaudeStructured, type ClaudeModelId } from '@/features/analysis/claude';
+import { callClaudeStructured, type AnalysisUsage, type ClaudeModelId } from '@/features/analysis/claude';
 import type { AnalysisRecord } from '@/features/analysis/repository';
 import { getEffect } from '@/features/effects/effects';
 import { DECADE_OPTIONS } from '@/features/profile/options';
@@ -7,26 +7,28 @@ import type { FeedbackEntry, MusicProfile } from '@/features/profile/types';
 import { APPROACH_IDS, APPROACHES, songKey, type Approach, type RecommendationSet, type RecommendedSong } from './types';
 import { verifySongs } from './verify';
 
-const SUGGESTIONS = 15;
-const MAX_SHOWN = 10;
+const FIRST_ROUND = 15;
+const TARGET = 10;
+/** 1 first request + up to 2 refills when too many suggestions can't be found */
+const MAX_ROUNDS = 3;
 
 const SYSTEM_PROMPT = `Du bist der Music Supervisor der App SCENIQ. Du wählst Songs für eine Instagram-Story aus – passend zum Foto, zur gewünschten Wirkung und zum persönlichen Musikgeschmack der Person.
 
-Du bekommst eine fertige Bildanalyse, das Musikprofil und bisheriges Feedback. Schlage daraus ${SUGGESTIONS} Songs vor, die besten zuerst.
+Du bekommst eine fertige Bildanalyse, das Musikprofil und bisheriges Feedback. Schlage so viele Songs vor, wie am Ende verlangt wird, die besten zuerst.
 
 Regeln für die Songs:
 - Nur echte, veröffentlichte Songs, die es auf Spotify gibt. Titel und Hauptkünstler genau so schreiben, wie sie dort heißen (ohne Zusätze wie "Remastered").
-- Wenn du dir bei einem Song nicht sicher bist, dass es ihn genau so gibt, nimm einen anderen. Jeder Vorschlag wird in einer Musikdatenbank nachgeprüft; nicht gefundene werden aussortiert.
+- Wenn du dir bei einem Song nicht sicher bist, dass es ihn genau so gibt, nimm einen anderen. Jeder Vorschlag wird in einer Musikdatenbank (Apple Music/iTunes) nachgeprüft; nicht gefundene werden aussortiert. Lieber ein etwas bekannterer Song, der sicher existiert, als ein unsicherer.
 - Höchstens ein Song pro Künstler. Keine Karaoke-, Cover- oder Kinderversionen.
 - Genres, die die Person nicht mag, und Songs mit "Gefällt mir nicht" kommen nie vor. "Nicht mein Stil" heißt: diese Richtung meiden. "Mehr davon" heißt: diese Richtung stärker gewichten. Songs aus "Kürzlich gezeigt" nicht wiederholen.
 - Lieblingskünstler sind Orientierung, nicht Pflicht: höchstens zwei Songs von Lieblingskünstlern, der Rest ähnlich oder passend.
-- Verteile die Vorschläge auf die fünf Ansätze, jeder mindestens zweimal:
+- Verteile die Vorschläge auf die fünf Ansätze (bei 15 Vorschlägen jeden mindestens zweimal):
   perfect = passt zu Bild, Wirkung und Geschmack zugleich
   aesthetic = passt vor allem zum Look (Farben, Licht, Stil)
   emotional = passt vor allem zum Gefühl des Moments
   unexpected = bewusster Kontrast zum Bild, der trotzdem funktioniert und im Geschmack der Person liegt
   hidden_gem = weniger bekannter Song, der genau passt
-- Bekanntheit nach Profil: "Bekannte Hits" eher große Songs, "Geheimtipps" eher unbekanntere, "Gemischt" beides.
+- Bekanntheit nach Profil: "Bekannte Hits" eher große Songs, "Niche" eher unbekanntere (aber trotzdem regulär bei Spotify und Apple Music veröffentlicht), "Gemischt" beides.
 
 reason: 1–2 kurze Sätze auf Deutsch, konkret: Was am Song passt zu genau diesem Foto (Stimmung, Licht, Situation) und zu dieser Person? Keine Floskeln, nicht mit dem Songtitel beginnen.
 
@@ -39,7 +41,7 @@ const SCHEMA = {
   properties: {
     songs: {
       type: 'array',
-      description: `Genau ${SUGGESTIONS} Songs, die besten zuerst`,
+      description: 'So viele Songs wie verlangt, die besten zuerst',
       items: {
         type: 'object',
         additionalProperties: false,
@@ -55,7 +57,7 @@ const SCHEMA = {
   },
 } as const;
 
-const POPULARITY_TEXT = { mainstream: 'Bekannte Hits', mixed: 'Gemischt', niche: 'Geheimtipps' } as const;
+const POPULARITY_TEXT = { mainstream: 'Bekannte Hits', mixed: 'Gemischt', niche: 'Niche' } as const;
 const DISCOVERY_TEXT = {
   safe: 'nah am eigenen Geschmack bleiben',
   balanced: 'ausgewogen, ab und zu Neues',
@@ -144,8 +146,36 @@ function parseSuggestions(raw: unknown): RawSuggestion[] {
 }
 
 export type RecommendProgress =
-  | { step: 'asking' }
-  | { step: 'verifying'; done: number; total: number };
+  | { step: 'asking'; round: number; found: number }
+  | { step: 'verifying'; round: number; done: number; total: number; found: number };
+
+function refillText(chosen: RecommendedSong[], notFound: RawSuggestion[], count: number): string {
+  const parts = [
+    `Bereits ausgewählt und bestätigt (nicht wiederholen, diese Künstler nicht noch einmal): ${
+      chosen.map(songText).join('; ') || '–'
+    }`,
+  ];
+  if (notFound.length)
+    parts.push(
+      `In der Musikdatenbank NICHT gefunden (vermutlich falscher Titel oder nicht veröffentlicht – nicht erneut vorschlagen, auch nicht leicht anders geschrieben): ${notFound
+        .map(songText)
+        .join('; ')}`,
+    );
+  parts.push(
+    `Schlage jetzt genau ${count} weitere Songs vor, die nächstbesten nach denen oben. Wähle nur Songs, bei denen du dir bei Titel und Künstler ganz sicher bist.`,
+  );
+  return parts.join('\n');
+}
+
+function addUsage(a: AnalysisUsage | null, b: AnalysisUsage): AnalysisUsage {
+  if (!a) return b;
+  return {
+    model: b.model,
+    inputTokens: a.inputTokens + b.inputTokens,
+    outputTokens: a.outputTokens + b.outputTokens,
+    costUsd: a.costUsd !== undefined && b.costUsd !== undefined ? a.costUsd + b.costUsd : undefined,
+  };
+}
 
 export async function recommendSongs(
   input: {
@@ -160,61 +190,93 @@ export async function recommendSongs(
   onProgress?: (p: RecommendProgress) => void,
   signal?: AbortSignal,
 ): Promise<RecommendationSet> {
-  onProgress?.({ step: 'asking' });
-  const { raw, usage } = await callClaudeStructured(
-    {
-      apiKey: input.apiKey,
-      model: input.model,
-      system: SYSTEM_PROMPT,
-      schema: SCHEMA,
-      what: 'Songsuche',
-      content: [
-        { type: 'text', text: buildRecommendationText(input.record, input.profile, input.feedback, input.recentlyShown) },
-      ],
-    },
-    signal,
-  );
-
+  const baseText = buildRecommendationText(input.record, input.profile, input.feedback, input.recentlyShown);
   const blocked = new Set(input.feedback.filter((f) => f.kind === 'dislike').map((f) => f.id));
   const seenArtists = new Set<string>();
-  let filteredCount = 0;
-
-  // Pre-filter what we already know is unwanted, before spending time on lookups.
-  const candidates = parseSuggestions(raw).filter((s) => {
-    const key = songKey(s.artist, s.title);
-    const artist = key.split('__')[0];
-    if (blocked.has(key) || seenArtists.has(artist)) {
-      filteredCount++;
-      return false;
-    }
-    seenArtists.add(artist);
-    return true;
-  });
-
-  onProgress?.({ step: 'verifying', done: 0, total: candidates.length });
-  const verified = await verifySongs(candidates, {
-    signal,
-    onProgress: (done, total) => onProgress?.({ step: 'verifying', done, total }),
-  });
-
+  const seenKeys = new Set<string>();
   const songs: RecommendedSong[] = [];
-  const keys = new Set<string>();
-  let droppedCount = 0;
-  candidates.forEach((c, i) => {
-    const v = verified[i];
-    if (!v) {
-      droppedCount++;
-      return;
-    }
-    const key = songKey(v.artist, v.title);
-    if (blocked.has(key) || keys.has(key)) {
-      filteredCount++;
-      return;
-    }
-    if (songs.length >= MAX_SHOWN) return;
-    keys.add(key);
-    songs.push({ key, ...v, approach: c.approach, reason: c.reason });
-  });
+  const notFound: RawSuggestion[] = [];
+  const unchecked: RawSuggestion[] = [];
+  let filteredCount = 0;
+  let usage: AnalysisUsage | null = null;
+  let rounds = 0;
 
-  return { createdAt: new Date().toISOString(), songs, droppedCount, filteredCount, usage };
+  while (songs.length < TARGET && rounds < MAX_ROUNDS) {
+    rounds++;
+    const round = rounds;
+    const missing = TARGET - songs.length;
+    const count = round === 1 ? FIRST_ROUND : Math.min(FIRST_ROUND, missing + 5);
+    onProgress?.({ step: 'asking', round, found: songs.length });
+
+    const text = round === 1 ? `${baseText}\n\nSchlage genau ${count} Songs vor.` : `${baseText}\n\n${refillText(songs, notFound, count)}`;
+    const res = await callClaudeStructured(
+      {
+        apiKey: input.apiKey,
+        model: input.model,
+        system: SYSTEM_PROMPT,
+        schema: SCHEMA,
+        what: 'Songsuche',
+        content: [{ type: 'text', text }],
+      },
+      signal,
+    );
+    usage = addUsage(usage, res.usage);
+
+    // Pre-filter what we already know is unwanted, before spending time on lookups.
+    const tried = new Set(notFound.map((n) => songKey(n.artist, n.title)));
+    const candidates = parseSuggestions(res.raw).filter((s) => {
+      const key = songKey(s.artist, s.title);
+      const artist = key.split('__')[0];
+      if (blocked.has(key) || seenArtists.has(artist) || seenKeys.has(key) || tried.has(key)) {
+        filteredCount++;
+        return false;
+      }
+      seenArtists.add(artist);
+      return true;
+    });
+
+    onProgress?.({ step: 'verifying', round, done: 0, total: candidates.length, found: songs.length });
+    const verified = await verifySongs(candidates, {
+      signal,
+      onProgress: (done, total) => onProgress?.({ step: 'verifying', round, done, total, found: songs.length }),
+    });
+
+    let roundUnchecked = 0;
+    candidates.forEach((c, i) => {
+      const v = verified[i];
+      if (v.status === 'not_found') return void notFound.push(c);
+      if (v.status === 'unchecked') {
+        roundUnchecked++;
+        return void unchecked.push(c);
+      }
+      const key = songKey(v.track.artist, v.track.title);
+      const artist = key.split('__')[0];
+      if (blocked.has(key) || seenKeys.has(key)) return void filteredCount++;
+      if (songs.length >= TARGET) return;
+      seenKeys.add(key);
+      seenArtists.add(artist);
+      songs.push({ key, ...v.track, approach: c.approach, reason: c.reason });
+    });
+
+    // The databases are unreachable – asking Claude again would only cost money.
+    if (candidates.length && roundUnchecked === candidates.length) break;
+  }
+
+  if (!songs.length && unchecked.length && !notFound.length) {
+    throw new Error('Die Musikdatenbanken sind gerade nicht erreichbar. Prüfe deine Internetverbindung und versuch es gleich noch einmal.');
+  }
+
+  return {
+    createdAt: new Date().toISOString(),
+    songs,
+    droppedCount: notFound.length,
+    uncheckedCount: unchecked.length,
+    dropped: [
+      ...notFound.map((d) => ({ title: d.title, artist: d.artist, reason: 'not_found' as const })),
+      ...unchecked.map((d) => ({ title: d.title, artist: d.artist, reason: 'unchecked' as const })),
+    ],
+    filteredCount,
+    rounds,
+    usage: usage!,
+  };
 }

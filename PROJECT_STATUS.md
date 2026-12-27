@@ -254,6 +254,17 @@ Die folgende Gewichtung war der ursprüngliche Entwurf für einen eigenen Algori
 - [x] **Verlauf** und „Letzte Analysen“ auf der Startseite zeigen gespeicherte Analysen; „Alle Analysen löschen“ in den Einstellungen funktioniert
 - [x] Texte angepasst: Die App sagt jetzt ehrlich, dass eine verkleinerte Kopie des Fotos zur Analyse an Anthropic geht
 
+### Korrekturen nach dem ersten echten Song-Test (27.12.)
+
+Rückmeldung des Nutzers: Analyse gut. Aber (1) „In Spotify öffnen“ öffnete in der Home-Bildschirm-App ein weißes Browserfenster, das beim Zurückkommen weggeklickt werden musste; (2) einmal wurden 13 von 15 Vorschlägen nicht gefunden → nur 2 Songs; (3) „Geheimtipps“ soll im Profil „Niche“ heißen.
+
+- [x] **Spotify:** Auf Handys öffnet SCENIQ jetzt direkt die Spotify-App (`spotify:search:…`), ohne Browserfenster; die App bleibt auf der Song-Liste. Öffnet sich Spotify nicht innerhalb von 2,5 s (nicht installiert), wird die Spotify-Website geöffnet. Am Computer weiterhin die Website im neuen Tab.
+- [x] **Auffüllen:** Sind nach der Prüfung weniger als 10 Songs bestätigt, fragt SCENIQ Claude nach den nächstbesten (bis zu 2 weitere Anfragen) und gibt dabei mit, was nicht gefunden wurde. Kosten pro Zusatzanfrage etwa wie die erste Songsuche.
+- [x] **Prüfung robuster:** Unterscheidet „nicht gefunden“ von „konnte nicht geprüft werden“ (offline, Sperre). iTunes wird höchstens 18× pro Minute gefragt, danach MusicBrainz. Nicht geprüfte Songs werden einmal wiederholt. Abgleich toleranter bei Apostrophen und ß.
+- [x] **„Aussortierte anzeigen“** unter der Liste: zeigt, welche Vorschläge nicht gefunden wurden – damit wir sehen, ob Claude Songs erfindet oder die Prüfung zu streng ist.
+- [x] Profil: „Geheimtipps“ → **„Niche“** (der Ansatz „Geheimtipp“ auf den Song-Karten bleibt).
+- Geprüft: `tsc`, `lint`, Web-Build; simulierter Ablauf mit 13 erfundenen Vorschlägen in Runde 1 → zweite Anfrage enthält die Nicht-gefunden-Liste → 10 Songs; Spotify-Fallback öffnet die Website; Seite bleibt auf der Song-Liste.
+
 ### Fertig (27.12. – Phase 3 Musikprofil + Phase 5 Song-Empfehlungen)
 
 - [x] **Musikprofil:** 5 Schritte (Lieblingsgenres, ausgeschlossene Genres, Lieblingskünstler, Bekanntheit + Entdeckerlust, Jahrzehnte + Sprache + Notizen); erscheint beim ersten „Songs finden“; „Ohne Profil weiter“ möglich; jederzeit änderbar über Profil
@@ -299,6 +310,8 @@ Die folgende Gewichtung war der ursprüngliche Entwurf für einen eigenen Algori
 | O10 | **Echte Musikdatenbanken ungetestet.** Unklar, ob iTunes im Handy-Browser per `fetch` oder erst per JSONP antwortet. | Wenn beide nicht gehen, kommt die Meldung „Musikdatenbanken nicht erreichbar“. | Nutzer testet; ggf. andere Datenbank (z. B. Deezer). |
 | O11 | iTunes erlaubt nur ca. 20 Anfragen pro Minute; eine Suche braucht bis zu 15. Zweimal schnell hintereinander „Neue Vorschläge“ kann deshalb langsamer werden (Ausweichen auf MusicBrainz mit 1/s). | Wartezeit, kein Fehler. | Beobachten; ggf. Ergebnisse zwischenspeichern. |
 | O12 | Claude kennt Songs nur bis zu seinem Wissensstand; ganz neue Releases fehlen. Sehr unbekannte Geheimtipps werden öfter nicht gefunden und aussortiert. | Weniger Treffer bei „Geheimtipps“. | Anzahl aussortierter Songs steht unter der Liste. |
+| O14 | Der direkte Spotify-App-Link (`spotify:search:`) ist auf echten Handys ungetestet. Ältere Berichte im Spotify-Forum sagen, dass Such-Links nicht immer funktionieren. | Falls Spotify zwar aufgeht, aber nicht sucht: nächster Schritt wäre, den genauen Song-Link über einen Dienst wie song.link zu holen. | Nutzer testet. |
+| O15 | Ursache für „13 von 15 nicht gefunden“ beim ersten Test unklar (erfundene Songs, Niche-Profil, Sperre von iTunes oder zu strenger Abgleich). | – | Mit „Aussortierte anzeigen“ beim nächsten Test prüfen. |
 | O13 | Der Abgleich ist absichtlich streng (Titel + Hauptkünstler). Bei ungewöhnlichen Schreibweisen kann ein echter Song aussortiert werden. | Gelegentlich 8–9 statt 10 Songs. | Beobachten. |
 | O9 | Die Anleitung in den Einstellungen nennt Menüpunkte von platform.claude.com („Billing“, „API Keys“) aus dem Gedächtnis. | Bezeichnungen können leicht abweichen. | Nutzer meldet, falls etwas anders heißt. |
 | O6 | Native App-Icons/Splash (für eine spätere Store-App) sind noch Expo-Standard. | Betrifft nur native Builds. | Phase 6. |

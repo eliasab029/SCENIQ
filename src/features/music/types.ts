@@ -43,8 +43,14 @@ export interface RecommendedSong {
 export interface RecommendationSet {
   createdAt: string;
   songs: RecommendedSong[];
-  /** Suggestions that could not be confirmed and were dropped */
+  /** Suggestions not found in any music database (dropped and replaced where possible) */
   droppedCount: number;
+  /** What was dropped, so the user can see it (added 27.12.; older sets lack it) */
+  dropped?: { title: string; artist: string; reason: 'not_found' | 'unchecked' }[];
+  /** Suggestions the databases could not be asked about (offline / rate limit) */
+  uncheckedCount?: number;
+  /** Number of Claude requests (1 + refills) */
+  rounds?: number;
   /** Suggestions dropped because of the user's feedback or duplicates */
   filteredCount: number;
   usage: AnalysisUsage;
@@ -53,6 +59,8 @@ export interface RecommendationSet {
 function normalizeForKey(s: string): string {
   return s
     .toLowerCase()
+    .replace(/ß/g, 'ss')
+    .replace(/['’‘`´]/g, '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\(.*?\)|\[.*?\]/g, '')

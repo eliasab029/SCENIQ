@@ -11,6 +11,7 @@ import { useSettings } from '@/data/settings';
 import { AnalysisError, formatUsd, getClaudeModel } from '@/features/analysis/claude';
 import { analysisRepository, useAnalysis, type AnalysisRecord } from '@/features/analysis/repository';
 import { recommendSongs, type RecommendProgress } from '@/features/music/recommend';
+import type { RecommendationSet } from '@/features/music/types';
 import { profileRepository, useFavorites, useFeedback } from '@/features/profile/repository';
 import { haptics } from '@/lib/haptics';
 import { colors, motion, radii, spacing } from '@/theme';
@@ -54,7 +55,7 @@ function Recommendations({ record }: { record: AnalysisRecord }) {
     if (!loaded || attempt === 0 || !settings.claudeApiKey) return;
     const controller = new AbortController();
     (async () => {
-      setRun({ state: 'running', progress: { step: 'asking' } });
+      setRun({ state: 'running', progress: { step: 'asking', round: 1, found: 0 } });
       try {
         const [profile, feedback, recentlyShown] = await Promise.all([
           profileRepository.getProfile(),
@@ -152,12 +153,11 @@ function Recommendations({ record }: { record: AnalysisRecord }) {
               ))}
             </View>
             <AppText variant="caption" tone="tertiary" align="center">
-              Ausgewählt von Claude, jeder Song in einer Musikdatenbank bestätigt
-              {set.droppedCount > 0
-                ? ` · ${set.droppedCount} ${set.droppedCount === 1 ? 'Vorschlag' : 'Vorschläge'} nicht gefunden und aussortiert`
-                : ''}{' '}
-              · Kosten ca. {formatUsd(set.usage.costUsd)}
+              Ausgewählt von Claude, jeder Song in einer Musikdatenbank bestätigt · Kosten ca.{' '}
+              {formatUsd(set.usage.costUsd)}
+              {set.rounds && set.rounds > 1 ? ` (${set.rounds} Anfragen)` : ''}
             </AppText>
+            <DroppedList set={set} />
             <AppText variant="caption" tone="tertiary" align="center">
               Dein Feedback fließt in die nächsten Vorschläge ein.
             </AppText>
@@ -168,10 +168,49 @@ function Recommendations({ record }: { record: AnalysisRecord }) {
   );
 }
 
+function DroppedList({ set }: { set: RecommendationSet }) {
+  const [open, setOpen] = useState(false);
+  const dropped = set.dropped ?? [];
+  if (!set.droppedCount && !set.uncheckedCount) return null;
+  const parts = [
+    set.droppedCount
+      ? `${set.droppedCount} ${set.droppedCount === 1 ? 'Vorschlag' : 'Vorschläge'} nicht in der Musikdatenbank gefunden${
+          set.rounds && set.rounds > 1 ? ' und durch andere ersetzt' : ''
+        }`
+      : null,
+    set.uncheckedCount ? `${set.uncheckedCount} konnten gerade nicht geprüft werden` : null,
+  ].filter(Boolean);
+  return (
+    <View style={styles.dropped}>
+      <AppText variant="caption" tone="tertiary" align="center">
+        {parts.join(' · ')}
+      </AppText>
+      {dropped.length ? (
+        <Button
+          label={open ? 'Aussortierte ausblenden' : 'Aussortierte anzeigen'}
+          variant="ghost"
+          onPress={() => setOpen((o) => !o)}
+        />
+      ) : null}
+      {open
+        ? dropped.map((d) => (
+            <AppText key={`${d.artist}-${d.title}`} variant="caption" tone="secondary" align="center">
+              {d.artist} – {d.title}
+              {d.reason === 'unchecked' ? ' (nicht geprüft)' : ''}
+            </AppText>
+          ))
+        : null}
+    </View>
+  );
+}
+
 function Progress({ progress }: { progress: RecommendProgress }) {
+  const refill = progress.round > 1;
   const text =
     progress.step === 'asking'
-      ? 'Claude sucht passende Songs …'
+      ? refill
+        ? `Claude sucht Ersatz … (${progress.found} von 10 bestätigt)`
+        : 'Claude sucht passende Songs …'
       : `Songs werden geprüft … ${progress.done} von ${progress.total}`;
   return (
     <View style={styles.progress}>
@@ -181,7 +220,9 @@ function Progress({ progress }: { progress: RecommendProgress }) {
       </AppText>
       <AppText variant="callout" tone="tertiary" align="center">
         {progress.step === 'asking'
-          ? 'Auf Basis von Foto, Wirkung und deinem Musikprofil · meist 10–30 Sekunden'
+          ? refill
+            ? 'Einige Vorschläge gab es nicht in der Musikdatenbank – Claude schlägt die nächstbesten vor.'
+            : 'Auf Basis von Foto, Wirkung und deinem Musikprofil · meist 10–30 Sekunden'
           : 'Jeder Vorschlag wird in einer Musikdatenbank nachgeschlagen, damit kein Song erfunden ist.'}
       </AppText>
     </View>
@@ -194,6 +235,7 @@ const styles = StyleSheet.create({
   hero: { flexDirection: 'row', gap: spacing.lg, alignItems: 'center' },
   thumb: { width: 64, height: 80, borderRadius: radii.md, backgroundColor: colors.surface },
   list: { gap: spacing.md },
+  dropped: { gap: spacing.xs, alignItems: 'center' },
   progress: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.huge },
   errorBox: {
     flexDirection: 'row',

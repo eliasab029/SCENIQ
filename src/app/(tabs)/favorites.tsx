@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Cover, openInSpotify } from '@/components/music/SongCard';
+import { Cover } from '@/components/music/SongCard';
 import { AppText, EmptyState, IconButton, PressableScale, Screen } from '@/components/ui';
+import { openSpotify } from '@/features/music/openSpotify';
 import { profileRepository, useFavorites } from '@/features/profile/repository';
 import { colors, radii, spacing } from '@/theme';
 
@@ -22,7 +23,7 @@ export default function FavoritesScreen() {
           {favorites.map(({ id, song }) => (
             <View key={id} style={styles.row}>
               <PressableScale
-                onPress={() => openInSpotify(song)}
+                onPress={() => openSpotify(song)}
                 accessibilityLabel={`${song.title} von ${song.artist} in Spotify öffnen`}
                 scaleTo={0.985}
                 style={styles.main}>

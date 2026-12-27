@@ -36,7 +36,7 @@ export const DECADE_OPTIONS = ['60er', '70er', '80er', '90er', '2000er', '2010er
 export const POPULARITY_OPTIONS: { id: PopularityPreference; label: string; hint: string }[] = [
   { id: 'mainstream', label: 'Bekannte Hits', hint: 'Songs, die jeder kennt' },
   { id: 'mixed', label: 'Gemischt', hint: 'Hits und ein paar Entdeckungen' },
-  { id: 'niche', label: 'Geheimtipps', hint: 'Lieber unbekanntere Perlen' },
+  { id: 'niche', label: 'Niche', hint: 'Lieber unbekanntere Perlen' },
 ];
 
 export const DISCOVERY_OPTIONS: { id: DiscoveryPreference; label: string; hint: string }[] = [

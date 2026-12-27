@@ -176,7 +176,7 @@ function ProfileEditor({ initial }: { initial: MusicProfile | null }) {
         </View>
       </Step>
 
-      <Step n={4} title="Bekannt oder Geheimtipp?">
+      <Step n={4} title="Bekannt oder Niche?">
         <Options options={POPULARITY_OPTIONS} value={p.popularity} onChange={(popularity) => set({ popularity })} />
         <AppText variant="overline" tone="tertiary" uppercase style={styles.subLabel}>
           Entdeckerlust
