@@ -34,7 +34,14 @@ const head = `
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="${base}/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="${base}/apple-touch-icon.png" />
-    <style>html, body { background: #0F0E0D; }</style>
+    <style>
+      html, body { background: #0F0E0D; }
+      /* iPhone Safari: keep the page itself still – only the app's own scroll areas move.
+         Otherwise the whole page can be dragged (top cut off) and the next tap only brings
+         the browser bar back instead of pressing the button. */
+      html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
+      body { -webkit-tap-highlight-color: transparent; }
+    </style>
   </head>`;
 
 html = html
