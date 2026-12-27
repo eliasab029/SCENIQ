@@ -261,7 +261,7 @@ Die folgende Gewichtung war der ursprüngliche Entwurf für einen eigenen Algori
 - [x] **Navigation:** Nach der Analyse werden Upload- und Wirkungs-Bildschirm geschlossen (`router.dismissAll()` + `push`), „Zurück“ führt direkt zum Start. Zusätzlich ein Haus-Knopf „Zum Start“ auf Analyse- und Song-Bildschirm.
 - [x] **Verbrauch & Kostenprotokoll** (Einstellungen → Verbrauch): Summe aller Claude-Anfragen von SCENIQ, optional mit eingegebenem Guthaben (→ „noch ca. X $ übrig“), Protokoll pro Foto (Bildanalyse, Songsuche mit Anzahl Anfragen, Modell, Datum), Zähler zurücksetzen, Link zu platform.claude.com. Neue Sammlung `usage` (IndexedDB-Version 2), jede abgerechnete Antwort wird geloggt, auch ein verworfener Wiederholungsversuch; ältere Analysen einmalig nachgetragen. Bleibt beim Löschen von Analysen erhalten.
 - Geprüft (simuliert, inkl. gestreamter Claude-Antwort): 10 Songs in einer Anfrage; mit 18 erfundenen Vorschlägen → 1 Nachfrage → 10 Songs; Zurück/Zum Start landen auf dem Start; Verbrauch zeigt Summe, Rest und Protokoll; keine Laufzeitfehler.
-- **Offen:** Song direkt in Spotify abspielen – wartet auf Entscheidung des Nutzers (siehe O16).
+- Song direkt abspielen: entschieden, die Spotify-Suche bleibt (siehe O16).
 
 ### Korrekturen nach dem ersten echten Song-Test (27.12.)
 
@@ -321,7 +321,7 @@ Rückmeldung des Nutzers: Analyse gut. Aber (1) „In Spotify öffnen“ öffnet
 | O12 | Claude kennt Songs nur bis zu seinem Wissensstand; ganz neue Releases fehlen. Sehr unbekannte Geheimtipps werden öfter nicht gefunden und aussortiert. | Weniger Treffer bei „Geheimtipps“. | Anzahl aussortierter Songs steht unter der Liste. |
 | O14 | Der direkte Spotify-App-Link (`spotify:search:`) ist auf echten Handys ungetestet. Ältere Berichte im Spotify-Forum sagen, dass Such-Links nicht immer funktionieren. | Falls Spotify zwar aufgeht, aber nicht sucht: nächster Schritt wäre, den genauen Song-Link über einen Dienst wie song.link zu holen. | Nutzer testet. |
 | O15 | Ursache für „13 von 15 nicht gefunden“ beim ersten Test unklar (erfundene Songs, Niche-Profil, Sperre von iTunes oder zu strenger Abgleich). | – | Mit „Aussortierte anzeigen“ beim nächsten Test prüfen. |
-| O16 | **Song in Spotify direkt abspielen** geht ohne Spotify-Anmeldung nicht zuverlässig. Optionen: (A) genauen Song-Link über song.link holen → Spotify öffnet den Song, Abspielen ein Tipp; (B) „Mit Spotify verbinden“ (Spotify-Entwickler-App, Login, Premium) → SCENIQ startet den Song auf dem Handy. | Entscheidung des Nutzers nötig. | – |
+| O16 | ~~Song in Spotify direkt abspielen~~ | Entschieden 27.12.: **Suche bleibt** (spotify:search: öffnet die Spotify-App mit der Suche). Variante A (song.link) unmöglich – dessen kostenlose API wurde am 31.07.2026 abgeschaltet. Variante B (Spotify-Login, Premium, eigene Entwickler-App) vom Nutzer nicht gewünscht. | – |
 | O17 | Deezer (JSONP) und Streaming der Claude-Antwort im echten Browser ungetestet. | Fällt Deezer aus, übernimmt MusicBrainz (langsamer). | Nutzer testet. |
 | O13 | Der Abgleich ist absichtlich streng (Titel + Hauptkünstler). Bei ungewöhnlichen Schreibweisen kann ein echter Song aussortiert werden. | Gelegentlich 8–9 statt 10 Songs. | Beobachten. |
 | O9 | Die Anleitung in den Einstellungen nennt Menüpunkte von platform.claude.com („Billing“, „API Keys“) aus dem Gedächtnis. | Bezeichnungen können leicht abweichen. | Nutzer meldet, falls etwas anders heißt. |
