@@ -2,13 +2,14 @@ import { Text, type TextProps } from 'react-native';
 
 import { colors, typography, type TypographyVariant } from '@/theme';
 
-type Tone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'success' | 'warning' | 'danger' | 'onAccent';
+type Tone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'rose' | 'success' | 'warning' | 'danger' | 'onAccent';
 
 const toneColor: Record<Tone, string> = {
   primary: colors.text,
   secondary: colors.textSecondary,
   tertiary: colors.textTertiary,
   accent: colors.accent,
+  rose: colors.rose,
   success: colors.success,
   warning: colors.warning,
   danger: colors.danger,

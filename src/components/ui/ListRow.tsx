@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   badge: {
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
-    borderRadius: radii.pill,
+    borderRadius: radii.sm,
     backgroundColor: colors.accentSoft,
   },
 });

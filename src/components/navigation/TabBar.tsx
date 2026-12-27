@@ -1,7 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/ui/AppText';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { haptics } from '@/lib/haptics';
-import { colors, gradients, layout, radii, shadows, spacing } from '@/theme';
+import { colors, layout, radii, shadows, spacing } from '@/theme';
 
 const TAB_META: Record<string, { label: string; icon: keyof typeof Feather.glyphMap }> = {
   index: { label: 'Start', icon: 'home' },
@@ -73,9 +72,9 @@ function CenterAction() {
       accessibilityLabel="Neues Foto analysieren"
       scaleTo={0.92}
       style={styles.centerWrap}>
-      <LinearGradient colors={gradients.accent} style={[styles.center, shadows.glow]}>
-        <Feather name="plus" size={24} color={colors.textOnAccent} />
-      </LinearGradient>
+      <View style={[styles.center, shadows.glow]}>
+        <Feather name="plus" size={22} color={colors.textOnAccent} />
+      </View>
     </PressableScale>
   );
 }
@@ -96,19 +95,20 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: layout.maxContentWidth,
     borderRadius: radii.xl,
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: 'rgba(33,30,27,0.94)',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderStrong,
     paddingHorizontal: spacing.xs,
   },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, height: '100%' },
-  indicator: { width: 4, height: 4, borderRadius: 2, backgroundColor: 'transparent', marginTop: 1 },
+  indicator: { width: 14, height: 2, borderRadius: 1, backgroundColor: 'transparent', marginTop: 2 },
   indicatorActive: { backgroundColor: colors.accent },
   centerWrap: { marginHorizontal: spacing.xs },
   center: {
     width: 48,
     height: 48,
-    borderRadius: radii.pill,
+    borderRadius: radii.lg,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -21,7 +21,7 @@ export default function ProfileScreen() {
         <View style={styles.heroText}>
           <AppText variant="heading">Dein Musikgeschmack</AppText>
           <AppText variant="callout" tone="secondary">
-            Je mehr du SCENIQ nutzt, desto genauer werden die Empfehlungen.
+            Je mehr du SYMPIC nutzt, desto genauer werden die Empfehlungen.
           </AppText>
         </View>
       </Card>

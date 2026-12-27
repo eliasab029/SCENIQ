@@ -38,7 +38,7 @@ export default function SettingsScreen() {
   const resetProfile = async () => {
     const ok = await confirmAction(
       'Musikprofil zurücksetzen?',
-      'Dein Musikprofil und alles, was SCENIQ aus deinem Feedback gelernt hat, werden gelöscht. Favoriten und Analysen bleiben.',
+      'Dein Musikprofil und alles, was SYMPIC aus deinem Feedback gelernt hat, werden gelöscht. Favoriten und Analysen bleiben.',
       'Zurücksetzen',
     );
     if (ok) await profileRepository.resetProfile();
@@ -117,7 +117,7 @@ export default function SettingsScreen() {
         <Card padded={false}>
           <ListRow
             icon="info"
-            title="SCENIQ"
+            title="SYMPIC"
             trailing={
               <AppText variant="callout" tone="tertiary">
                 Version {Constants.expoConfig?.version ?? '–'}
@@ -336,7 +336,7 @@ function InstallHint() {
     <Card style={[styles.cardGap, styles.installCard]}>
       <AppText variant="heading">Als App auf den Home-Bildschirm</AppText>
       <AppText variant="callout" tone="secondary">
-        {steps} Dann startet SCENIQ im Vollbild wie eine normale App, und deine Daten bleiben zuverlässiger
+        {steps} Dann startet SYMPIC im Vollbild wie eine normale App, und deine Daten bleiben zuverlässiger
         gespeichert.
       </AppText>
     </Card>

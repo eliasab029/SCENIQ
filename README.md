@@ -1,8 +1,10 @@
-# SCENIQ
+# SYMPIC
+
+*(früher SCENIQ – die Web-Adresse endet weiterhin auf `/SCENIQ/`)*
 
 Persönlicher KI-Musikberater für Instagram Stories. Foto hochladen → Wirkung wählen → passende Songs, abgestimmt auf Bild **und** persönlichen Musikgeschmack.
 
-SCENIQ ist eine **Web-App für den Handy-Browser**: Link öffnen, fertig. Es muss nichts installiert werden, weder auf dem PC noch auf dem Handy.
+SYMPIC ist eine **Web-App für den Handy-Browser**: Link öffnen, fertig. Es muss nichts installiert werden, weder auf dem PC noch auf dem Handy.
 
 > Projektstand, Architektur und nächste Schritte: **[PROJECT_STATUS.md](./PROJECT_STATUS.md)**
 

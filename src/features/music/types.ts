@@ -3,7 +3,7 @@ import type { AnalysisUsage } from '@/features/analysis/claude';
 /**
  * Song recommendations (Phase 5).
  *
- * Claude suggests songs from everything it knows; SCENIQ then looks every suggestion up in a public
+ * Claude suggests songs from everything it knows; SYMPIC then looks every suggestion up in a public
  * music database (iTunes Search, MusicBrainz as backup). Only songs found there are shown, with the
  * title, artist, year and cover from the database – so no invented songs reach the user.
  */

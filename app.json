@@ -1,18 +1,15 @@
 {
   "expo": {
-    "name": "SCENIQ",
+    "name": "SYMPIC",
     "slug": "sceniq",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "sceniq",
     "userInterfaceStyle": "dark",
-    "ios": {
-      "icon": "./assets/expo.icon"
-    },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0A0A0C",
+        "backgroundColor": "#EEE4D6",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -22,28 +19,28 @@
     "web": {
       "output": "single",
       "favicon": "./public/favicon-48.png",
-      "name": "SCENIQ",
-      "shortName": "SCENIQ",
+      "name": "SYMPIC",
+      "shortName": "SYMPIC",
       "lang": "de",
-      "themeColor": "#0A0A0C",
-      "backgroundColor": "#0A0A0C"
+      "themeColor": "#0F0E0D",
+      "backgroundColor": "#0F0E0D"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0A0A0C",
+          "backgroundColor": "#0F0E0D",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 64
         }
       ],
       "expo-sqlite",
       [
         "expo-image-picker",
         {
-          "photosPermission": "SCENIQ braucht Zugriff auf deine Fotos, um passende Musik für deine Story zu finden.",
-          "cameraPermission": "SCENIQ braucht die Kamera, um direkt ein Foto für deine Story aufzunehmen.",
+          "photosPermission": "SYMPIC braucht Zugriff auf deine Fotos, um passende Musik für deine Story zu finden.",
+          "cameraPermission": "SYMPIC braucht die Kamera, um direkt ein Foto für deine Story aufzunehmen.",
           "microphonePermission": false
         }
       ]
@@ -52,6 +49,6 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "backgroundColor": "#0A0A0C"
+    "backgroundColor": "#0F0E0D"
   }
 }

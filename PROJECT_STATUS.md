@@ -1,7 +1,7 @@
-# SCENIQ – Projektstatus
+# SYMPIC – Projektstatus (früher SCENIQ)
 
 > **Für die nächste Session zuerst lesen.** Dieses Dokument ist die Übergabe zwischen Sessions.
-> Letzte Aktualisierung: **27.12.2026 – Musikprofil (Phase 3) und Song-Empfehlungen (Phase 5) umgesetzt**
+> Letzte Aktualisierung: **27.12.2026 – Redesign: neue Marke SYMPIC (Icon, Logo, dunkles warmes Design), Funktionen unverändert**
 
 ---
 
@@ -139,25 +139,30 @@ SCENIQ/
 
 ---
 
-## 4. Designsystem
+## 4. Designsystem (SYMPIC, seit 27.12.)
+
+**Marke:** SYMPIC = *Picture* + *Music*. Modern, minimalistisch, warm, matt – keine Neonfarben, kein Leuchten, keine auffälligen Verläufe.
 
 Alle Werte in `src/theme/tokens.ts`. Komponenten verwenden **niemals** feste Farb-/Größenwerte.
 
 | Bereich | Festlegung |
 | --- | --- |
-| Hintergrund | `#0A0A0C` (tiefes Schwarz) → Flächen `#131316` / `#1B1B20` (Anthrazit) |
-| Akzent | `#9D8CFF` gedämpftes Lavendel-Violett, sparsam eingesetzt |
-| Schrift | **Instrument Serif** (Überschriften, editorial) + **Inter** (UI, Fließtext) – im App-Paket enthalten |
-| Typo-Skala | hero 44 · display 34 · title 22 · heading 17 · body 15 · callout 13 · caption 12 · overline 11 |
-| Abstände | 4-pt-Raster (4, 8, 12, 16, 20, 24, 32, 48), Seitenrand 20 |
-| Radien | 10 · 14 · 20 · 28 · Pill |
-| Tiefe | weiche Schatten (`card`), Akzent-Leuchten (`glow`) für die Hauptaktion |
-| Bewegung | 150/250/420 ms, Feder-Animation beim Antippen (0,97), gestaffeltes Einblenden (60 ms) |
-| App-Icon | Equalizer-Zeichen (5 Balken, einer violett) auf dunklem Verlauf – `public/icon-*.png` |
+| Hintergrund | warmes Schwarz `#0F0E0D` → Flächen `#181614` / `#211E1B` / gedrückt `#2B2723` (Anthrazit/Graphit) |
+| Akzent | Sand/Ivory `#E4D3BA` (Aktionen, Auswahl; Text darauf `#1B1815`) · Rosé `#CFA196` sparsam (Ansatz-Label, Favorit, Details) |
+| Text | gebrochenes Weiß `#F3EEE7`, Grau `#B0A89E` / `#7A736B` |
+| Linien | warm, sehr zurückhaltend (`rgba(242,232,218,0.07 / 0.13)`) |
+| Status | gedämpft: Salbei, Sand, Terrakotta |
+| Schrift | **Instrument Serif** (große Überschriften) + **Inter** (UI); Schriftzug „SYMPIC“ in Inter SemiBold, Laufweite 5 |
+| Typo-Skala | hero 46 · display 36 · title 22 · heading 17 · body 15 · callout 13 · caption 12 · overline 11 |
+| Abstände | 4-pt-Raster (4 … 48), Seitenrand 20 |
+| Radien | 6 · 8 · 12 · 16 · 22 (eher kantig, passend zum Icon); Pill nur für Status-Plaketten |
+| Tiefe | neutrale weiche Schatten, kein farbiges Leuchten |
+| Bewegung | 150/250/420 ms, Feder beim Antippen (0,97), im Browser dezentes Abblenden beim Überfahren (Hover, 0,86) |
+| App-Icon | kantiges „S“ in dunklem Graphit auf Ivory; oberer Bogen = Rosé-Quadrat (Bild), unterer Bogen = drei Balken (Klang). Quelle `assets/images/sympic-icon.svg`, Generator `scripts/sympic-icon.py`; PNGs für iOS/Android/PWA/Favicon und `assets/images/logo-mark.png` (In-App-Logo) |
 
-**Komponenten** (`src/components/ui`): `AppText`, `Button`, `IconButton`, `PressableScale`, `Card`, `Chip`, `TextField`, `ListRow` (mit `plannedPhase`), `StatusPill`, `EmptyState`, `SectionHeader`, `Screen`, `ScreenHeader`.
+**Komponenten** (`src/components/ui`): `AppText`, `Button`, `IconButton` (optional `color`), `PressableScale`, `Card`, `Chip`, `TextField`, `ListRow`, `StatusPill`, `EmptyState`, `SectionHeader`, `Screen`, `ScreenHeader` (optional `homeButton`). Marke: `components/brand/Logo.tsx`.
 
-**Regel:** Noch nicht gebaute Funktionen tragen eine violette „Phase X“-Plakette und sind nicht antippbar.
+**Bewusst NICHT umbenannt** (sonst gingen Daten oder der Link verloren): Web-Adresse `…/SCENIQ/` und GitHub-Repo, Speicher-Schlüssel `sceniq.settings.v2`, Datenbank `sceniq`, Expo-`slug`/`scheme`. Die Prompts an Claude nennen die App weiterhin „SCENIQ“ – laut Vorgabe des Nutzers wurden beim Redesign keine Prompts geändert.
 
 ---
 
@@ -198,6 +203,7 @@ Alle Werte in `src/theme/tokens.ts`. Komponenten verwenden **niemals** feste Far
 | E15 | Claude liefert Analyse, **keine Songs** | Eine KI kann Songs erfinden; die Regel „keine erfundenen Songs“ wird so sicher eingehalten. Die Songauswahl bleibt beim eigenen Algorithmus (Phase 5). |
 | E17 | **Songs: Claude schlägt vor, SCENIQ prüft** – *27.12., Entscheidung des Nutzers* | Claude schlägt 15 Songs aus allem vor, was es kennt (5 Ansätze, Begründung). Jeder Vorschlag wird in der iTunes Search API nachgeschlagen (kostenlos, kein Konto; per `fetch`, bei fehlenden CORS-Headern automatisch per JSONP), sonst in MusicBrainz (max. 1 Anfrage/s). Abgleich von Titel und Hauptkünstler nach Normalisierung. Nicht gefundene Songs werden aussortiert und gezählt; Titel/Künstler/Jahr/Cover kommen aus der Datenbank. So bleibt die Regel „keine erfundenen Songs“ erfüllt. |
 | E18 | Lernen über Feedback im Prompt statt Gewichtungs-Formel | Profil, die letzten Feedbacks (Gefällt mir, Mehr davon, Nicht mein Stil, Gefällt mir nicht) und die zuletzt gezeigten Songs werden bei jeder Anfrage mitgeschickt. „Gefällt mir nicht“ und doppelte Künstler werden zusätzlich im Code herausgefiltert. Die Gewichtungstabelle aus Abschnitt 7 ist damit nur noch Leitlinie im Prompt, kein Code. |
+| E20 | **Redesign zu SYMPIC** – *27.12., Vorgabe des Nutzers* | Rein visuell: Tokens, Icon, Logo, Komponenten. Funktionen, Logik, Prompts, APIs und Datenspeicher unverändert (geprüft mit denselben automatischen Abläufen wie vorher). iOS nutzt jetzt `icon.png` (das alte Expo-Icon-Paket `assets/expo.icon` wurde entfernt). |
 | E19 | Musikprofil auf einer Seite in 5 Schritten | Weniger Klicks als ein mehrseitiger Assistent; alles optional; „Ohne Profil weiter“ möglich. |
 | E16 | Ergebnisse korrigierbar | Nutzer kann Begriffe entfernen und Energie/Stimmung anpassen; die Analyse wird dann als „von dir korrigiert“ markiert. |
 | E5 | **IndexedDB** statt SQLite im Browser – *geändert 17.11.* | SQLite läuft im Browser nur mit speziellen Server-Headern (SharedArrayBuffer), die GitHub Pages nicht setzen kann. IndexedDB ist in allen Browsern eingebaut. |

@@ -1,51 +1,56 @@
 /**
- * SCENIQ Design Tokens
+ * SYMPIC Design Tokens
  *
  * Single source of truth for every visual value in the app.
  * Components never hard-code colors, spacing or font sizes – they import from here.
  */
 
 export const colors = {
-  // Surfaces (from deepest to most elevated)
-  background: '#0A0A0C',
-  surface: '#131316',
-  surfaceRaised: '#1B1B20',
-  surfacePressed: '#24242A',
+  // Surfaces – warm black to graphite (from deepest to most elevated)
+  background: '#0F0E0D',
+  surface: '#181614',
+  surfaceRaised: '#211E1B',
+  surfacePressed: '#2B2723',
 
-  // Lines
-  border: 'rgba(255,255,255,0.06)',
-  borderStrong: 'rgba(255,255,255,0.12)',
+  // Lines – barely there, warm
+  border: 'rgba(242,232,218,0.07)',
+  borderStrong: 'rgba(242,232,218,0.13)',
 
-  // Text
-  text: '#F4F3F7',
-  textSecondary: '#A09EAA',
-  textTertiary: '#6E6C78',
-  textOnAccent: '#0A0A0C',
+  // Text – off-white and warm greys
+  text: '#F3EEE7',
+  textSecondary: '#B0A89E',
+  textTertiary: '#7A736B',
+  textOnAccent: '#1B1815',
 
-  // Accent – a muted lavender-violet, used sparingly
-  accent: '#9D8CFF',
-  accentPressed: '#8775F2',
-  accentSoft: 'rgba(157,140,255,0.14)',
-  accentGlow: 'rgba(157,140,255,0.35)',
+  // Accent – sand / ivory from the app icon, used for actions and selection
+  accent: '#E4D3BA',
+  accentPressed: '#D3BFA2',
+  accentSoft: 'rgba(228,211,186,0.10)',
+  /** Very soft warm light behind hero elements (no neon glow) */
+  accentGlow: 'rgba(228,211,186,0.07)',
 
-  // Status
-  success: '#62D6A4',
-  successSoft: 'rgba(98,214,164,0.14)',
-  warning: '#F2C46D',
-  warningSoft: 'rgba(242,196,109,0.14)',
-  danger: '#F27878',
-  dangerSoft: 'rgba(242,120,120,0.14)',
+  // Second accent – the icon's rosé, for small highlights (picture square, approach labels)
+  rose: '#CFA196',
+  roseSoft: 'rgba(207,161,150,0.13)',
+
+  // Status – muted, in the same warm family
+  success: '#A9C2A3',
+  successSoft: 'rgba(169,194,163,0.13)',
+  warning: '#DDBF85',
+  warningSoft: 'rgba(221,191,133,0.13)',
+  danger: '#DE8E80',
+  dangerSoft: 'rgba(222,142,128,0.12)',
 
   // Overlays
-  scrim: 'rgba(10,10,12,0.72)',
+  scrim: 'rgba(15,14,13,0.72)',
   transparent: 'transparent',
 } as const;
 
-/** Gradients used for hero surfaces. Kept subtle on purpose. */
+/** Gradients – only as a faint tonal shift, never as colour effect. */
 export const gradients = {
-  hero: ['#1E1A33', '#131316'] as const,
-  accent: ['#B3A6FF', '#8775F2'] as const,
-  fadeBottom: ['rgba(10,10,12,0)', 'rgba(10,10,12,0.95)'] as const,
+  hero: ['#221F1B', '#181614'] as const,
+  accent: ['#E4D3BA', '#E4D3BA'] as const,
+  fadeBottom: ['rgba(15,14,13,0)', 'rgba(15,14,13,0.95)'] as const,
 };
 
 /** 4-pt spacing scale. */
@@ -63,11 +68,13 @@ export const spacing = {
   gutter: 20,
 } as const;
 
+/** Rounded, but not soft: crisp corners that echo the angular icon. */
 export const radii = {
-  sm: 10,
-  md: 14,
-  lg: 20,
-  xl: 28,
+  xs: 6,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 22,
   pill: 999,
 } as const;
 
@@ -86,15 +93,17 @@ export const fonts = {
  * everything functional uses Inter.
  */
 export const typography = {
-  hero: { fontFamily: fonts.display, fontSize: 44, lineHeight: 48, letterSpacing: -0.5 },
-  display: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.3 },
+  hero: { fontFamily: fonts.display, fontSize: 46, lineHeight: 50, letterSpacing: -0.6 },
+  display: { fontFamily: fonts.display, fontSize: 36, lineHeight: 40, letterSpacing: -0.4 },
   title: { fontFamily: fonts.semibold, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
   heading: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
   body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, letterSpacing: -0.1 },
   bodyMedium: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 22, letterSpacing: -0.1 },
   callout: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, letterSpacing: 0 },
   caption: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, letterSpacing: 0.1 },
-  overline: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, letterSpacing: 1.6 },
+  overline: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, letterSpacing: 1.8 },
+  /** SYMPIC wordmark */
+  wordmark: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 18, letterSpacing: 5 },
 } as const;
 
 export type TypographyVariant = keyof typeof typography;
@@ -108,12 +117,13 @@ export const shadows = {
     shadowOffset: { width: 0, height: 10 },
     elevation: 6,
   },
+  /** Formerly a coloured glow – now a quiet, neutral lift. */
   glow: {
-    shadowColor: colors.accent,
-    shadowOpacity: 0.35,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
   },
 } as const;
 

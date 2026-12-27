@@ -1,8 +1,10 @@
-import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Platform, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 import { haptics } from '@/lib/haptics';
 import { motion } from '@/theme';
+
+const HOVER_OPACITY = 0.86;
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -15,7 +17,7 @@ export type PressableScaleProps = Omit<PressableProps, 'style'> & {
 };
 
 /**
- * Base interactive primitive: subtle spring scale on press + optional haptic.
+ * Base interactive primitive: subtle spring scale on press, a quiet fade on hover (web) + optional haptic.
  * Every tappable surface in the app builds on this.
  */
 export function PressableScale({
@@ -29,10 +31,19 @@ export function PressableScale({
   ...rest
 }: PressableScaleProps) {
   const scale = useSharedValue(1);
-  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  const opacity = useSharedValue(1);
+  const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.get(), transform: [{ scale: scale.get() }] }));
+  const hover =
+    Platform.OS === 'web' && !disabled
+      ? {
+          onHoverIn: () => opacity.set(withTiming(HOVER_OPACITY, { duration: motion.fast })),
+          onHoverOut: () => opacity.set(withTiming(1, { duration: motion.fast })),
+        }
+      : {};
 
   return (
     <AnimatedPressable
+      {...hover}
       {...rest}
       disabled={disabled}
       accessibilityRole={rest.accessibilityRole ?? 'button'}

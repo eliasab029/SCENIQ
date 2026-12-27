@@ -58,14 +58,22 @@ export default function HomeScreen() {
           scaleTo={0.98}
           style={[styles.heroCard, shadows.card]}>
           <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroGradient}>
-            <View style={styles.heroGlow} />
+            {/* Quiet echo of the icon: a frame (picture) with the rosé square and three bars (sound) */}
+            <View pointerEvents="none" style={styles.motif}>
+              <View style={styles.motifSquare} />
+              <View style={styles.motifBars}>
+                {[1, 0.7, 0.4].map((h) => (
+                  <View key={h} style={[styles.motifBar, { height: 30 * h }]} />
+                ))}
+              </View>
+            </View>
             <View style={styles.heroIcon}>
               <Feather name="image" size={26} color={colors.text} />
             </View>
             <View style={styles.heroText}>
               <AppText variant="title">Foto auswählen</AppText>
               <AppText variant="body" tone="secondary">
-                Lade das Bild deiner Story hoch – SCENIQ findet die Musik, die es trägt.
+                Lade das Bild deiner Story hoch – SYMPIC findet die Musik, die es trägt.
               </AppText>
             </View>
             <View style={styles.heroCta}>
@@ -133,27 +141,32 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     overflow: 'hidden',
   },
-  heroGlow: {
+  motif: {
     position: 'absolute',
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-    right: -80,
-    top: -90,
-    backgroundColor: colors.accentGlow,
-    opacity: 0.22,
+    right: spacing.xxl,
+    top: spacing.xxl,
+    width: 96,
+    height: 120,
+    borderRadius: radii.xs,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    padding: spacing.md,
+    justifyContent: 'space-between',
   },
+  motifSquare: { alignSelf: 'flex-end', width: 18, height: 18, backgroundColor: colors.rose, opacity: 0.85 },
+  motifBars: { flexDirection: 'row', alignItems: 'flex-end', gap: 5, height: 30 },
+  motifBar: { width: 6, backgroundColor: colors.accent, opacity: 0.4 },
   heroIcon: {
     width: 56,
     height: 56,
     borderRadius: radii.lg,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: colors.accentSoft,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heroText: { gap: spacing.sm, marginTop: spacing.xxxl },
+  heroText: { gap: spacing.sm, marginTop: spacing.huge + spacing.xxl },
   heroCta: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -162,7 +175,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm + 2,
-    borderRadius: radii.pill,
+    borderRadius: radii.md,
     backgroundColor: colors.accent,
   },
   quickRow: { flexDirection: 'row', gap: spacing.md },

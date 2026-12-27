@@ -1,5 +1,5 @@
 /**
- * Builds the SCENIQ web app into ./dist.
+ * Builds the SYMPIC web app into ./dist.
  *
  *   node scripts/build-web.mjs                    → served from the domain root
  *   EXPO_BASE_URL=/sceniq node scripts/...     → served from a sub-path (GitHub Pages)
@@ -25,15 +25,16 @@ const indexPath = join(dist, 'index.html');
 let html = readFileSync(indexPath, 'utf8');
 
 const head = `
-    <meta name="description" content="Die passende Musik für deine Instagram Story." />
+    <meta name="description" content="Bild trifft Musik – der passende Sound für deine Instagram Story." />
+    <meta name="theme-color" content="#0F0E0D" />
     <meta name="color-scheme" content="dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="SCENIQ" />
+    <meta name="apple-mobile-web-app-title" content="SYMPIC" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="${base}/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="${base}/apple-touch-icon.png" />
-    <style>html, body { background: #0A0A0C; }</style>
+    <style>html, body { background: #0F0E0D; }</style>
   </head>`;
 
 html = html

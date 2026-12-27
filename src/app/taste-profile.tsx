@@ -112,7 +112,7 @@ function ProfileEditor({ initial }: { initial: MusicProfile | null }) {
         <AppText variant="body" tone="secondary">
           {isNew
             ? 'Dauert etwa eine Minute. Alles ist optional – je mehr du angibst, desto persönlicher werden die Songs.'
-            : 'Ändere hier, was du magst. Dein Feedback zu Songs lernt SCENIQ zusätzlich automatisch.'}
+            : 'Ändere hier, was du magst. Dein Feedback zu Songs lernt SYMPIC zusätzlich automatisch.'}
         </AppText>
       </View>
 
@@ -124,7 +124,7 @@ function ProfileEditor({ initial }: { initial: MusicProfile | null }) {
         </View>
       </Step>
 
-      <Step n={2} title="Geht gar nicht" hint="Diese Genres schlägt SCENIQ nie vor.">
+      <Step n={2} title="Geht gar nicht" hint="Diese Genres schlägt SYMPIC nie vor.">
         <View style={styles.chips}>
           {GENRE_OPTIONS.map((g) => (
             <PressableScale
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
   stepNo: {
     width: 26,
     height: 26,
-    borderRadius: 13,
+    borderRadius: radii.xs,
     backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm + 2,
-    borderRadius: radii.pill,
+    borderRadius: radii.md,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs + 2,
-    borderRadius: radii.pill,
+    borderRadius: radii.md,
     backgroundColor: colors.accentSoft,
     borderWidth: 1,
     borderColor: colors.accent,

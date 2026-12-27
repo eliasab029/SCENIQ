@@ -60,16 +60,30 @@ export function SongCard({
 
   return (
     <View style={[styles.card, feedback === 'dislike' || feedback === 'not_my_style' ? styles.cardMuted : null]}>
+      <View style={styles.head}>
+        <AppText variant="overline" tone="rose" uppercase numberOfLines={1} style={styles.flexText}>
+          {String(index + 1).padStart(2, '0')} · {approach.label}
+        </AppText>
+        <IconButton
+          icon="heart"
+          size={36}
+          accessibilityLabel={favorite ? `${song.title} aus Favoriten entfernen` : `${song.title} zu Favoriten`}
+          onPress={() => {
+            haptics.tap();
+            profileRepository.toggleFavorite(song).catch(() => {});
+          }}
+          color={favorite ? colors.rose : colors.textSecondary}
+          style={favorite ? styles.heartOn : undefined}
+        />
+      </View>
+
       <View style={styles.top}>
-        <Cover url={song.artworkUrl} size={64} />
+        <Cover url={song.artworkUrl} size={88} />
         <View style={styles.flex}>
-          <AppText variant="caption" tone="accent">
-            {index + 1}. {approach.label}
-          </AppText>
-          <AppText variant="heading" numberOfLines={2}>
+          <AppText variant="title" numberOfLines={2}>
             {song.title}
           </AppText>
-          <AppText variant="callout" tone="secondary" numberOfLines={1}>
+          <AppText variant="bodyMedium" tone="secondary" numberOfLines={1}>
             {song.artist}
           </AppText>
           {meta ? (
@@ -78,15 +92,6 @@ export function SongCard({
             </AppText>
           ) : null}
         </View>
-        <IconButton
-          icon="heart"
-          accessibilityLabel={favorite ? `${song.title} aus Favoriten entfernen` : `${song.title} zu Favoriten`}
-          onPress={() => {
-            haptics.tap();
-            profileRepository.toggleFavorite(song).catch(() => {});
-          }}
-          style={favorite ? styles.heartOn : undefined}
-        />
       </View>
 
       <AppText variant="body" tone="secondary">
@@ -98,7 +103,7 @@ export function SongCard({
         accessibilityLabel={`${song.title} in Spotify suchen`}
         scaleTo={0.98}
         style={styles.spotify}>
-        <Feather name="external-link" size={15} color={colors.textOnAccent} />
+        <Feather name="arrow-up-right" size={16} color={colors.textOnAccent} />
         <AppText variant="callout" tone="onAccent">
           In Spotify öffnen
         </AppText>
@@ -132,35 +137,45 @@ export function SongCard({
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: spacing.xxs },
   card: {
-    gap: spacing.md,
-    padding: spacing.lg,
+    gap: spacing.lg,
+    padding: spacing.xl,
     borderRadius: radii.lg,
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
   cardMuted: { opacity: 0.55 },
-  top: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  cover: { borderRadius: radii.sm, backgroundColor: colors.surfaceRaised },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: -spacing.sm },
+  flexText: { flex: 1 },
+  top: { flexDirection: 'row', gap: spacing.lg, alignItems: 'center' },
+  cover: {
+    borderRadius: radii.sm,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderStrong,
+  },
   coverEmpty: { alignItems: 'center', justifyContent: 'center' },
-  heartOn: { backgroundColor: colors.accent },
+  heartOn: { backgroundColor: colors.roseSoft, borderColor: colors.rose },
   spotify: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    height: 40,
-    borderRadius: radii.pill,
-    backgroundColor: colors.success,
+    height: 44,
+    borderRadius: radii.md,
+    backgroundColor: colors.accent,
   },
-  feedbackRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs + 2 },
+  feedbackRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   fb: {
+    flexGrow: 1,
+    flexBasis: '45%',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radii.pill,
+    justifyContent: 'center',
+    gap: spacing.xs + 2,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.sm,
     borderWidth: 1,
     borderColor: colors.border,
   },

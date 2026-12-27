@@ -43,7 +43,7 @@ export default function UsageScreen() {
 
       <Card style={styles.summary}>
         <AppText variant="overline" tone="tertiary" uppercase>
-          Von SCENIQ verbraucht
+          Von SYMPIC verbraucht
         </AppText>
         <AppText variant="display">ca. {formatUsd(totalUsd)}</AppText>
         {budget !== null && left !== null ? (
@@ -58,7 +58,7 @@ export default function UsageScreen() {
         ) : null}
         <AppText variant="caption" tone="tertiary">
           Geschätzt aus den Token-Zahlen, die Claude zurückmeldet, und den Listenpreisen. Dein genaues Guthaben steht bei
-          Anthropic – dort zählt auch, was du mit dem Key außerhalb von SCENIQ machst.
+          Anthropic – dort zählt auch, was du mit dem Key außerhalb von SYMPIC machst.
         </AppText>
         <Button
           label="Guthaben bei Anthropic ansehen"
@@ -72,7 +72,7 @@ export default function UsageScreen() {
       <Card style={styles.summary}>
         <TextField
           label="Aufgeladenes Guthaben in $ (optional)"
-          hint="Dann zeigt SCENIQ, wie viel ungefähr noch übrig ist."
+          hint="Dann zeigt SYMPIC, wie viel ungefähr noch übrig ist."
           placeholder="z. B. 5"
           value={budgetText}
           onChangeText={setBudgetText}
@@ -161,7 +161,7 @@ function UsageRow({ group, record }: { group: UsageGroup; record?: AnalysisRecor
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: spacing.xxs },
   summary: { gap: spacing.md },
-  bar: { height: 8, borderRadius: 4, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
+  bar: { height: 6, borderRadius: 2, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
   barFill: { height: 8, backgroundColor: colors.accent },
   list: { gap: spacing.sm },
   row: {

@@ -10,24 +10,26 @@ export type IconButtonProps = {
   onPress: () => void;
   accessibilityLabel: string;
   size?: number;
+  /** Icon colour (defaults to the primary text colour) */
+  color?: string;
   style?: StyleProp<ViewStyle>;
 };
 
-export function IconButton({ icon, onPress, accessibilityLabel, size = 40, style }: IconButtonProps) {
+export function IconButton({ icon, onPress, accessibilityLabel, size = 40, color = colors.text, style }: IconButtonProps) {
   return (
     <PressableScale
       onPress={onPress}
       accessibilityLabel={accessibilityLabel}
       hitSlop={8}
       style={[styles.base, { width: size, height: size }, style]}>
-      <Feather name={icon} size={Math.round(size * 0.45)} color={colors.text} />
+      <Feather name={icon} size={Math.round(size * 0.45)} color={color} />
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: radii.pill,
+    borderRadius: radii.md,
     backgroundColor: colors.surfaceRaised,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
