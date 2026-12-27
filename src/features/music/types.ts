@@ -21,7 +21,7 @@ export const APPROACHES: Record<Approach, { label: string; hint: string }> = {
 
 export const APPROACH_IDS = Object.keys(APPROACHES) as Approach[];
 
-export type VerificationSource = 'itunes' | 'musicbrainz';
+export type VerificationSource = 'itunes' | 'deezer' | 'musicbrainz';
 
 export interface RecommendedSong {
   /** Stable key from artist + title, used for feedback and favorites */

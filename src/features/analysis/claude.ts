@@ -161,6 +161,29 @@ export interface StructuredCallInput {
   maxTokens?: number;
   /** German noun for error texts, e.g. "Analyse" */
   what: string;
+  /** If set, the answer is streamed and this gets the JSON text received so far. */
+  onText?: (snapshot: string) => void;
+  /** Called for every billed response (also a discarded retry), for the cost log. */
+  onUsage?: (usage: AnalysisUsage) => void;
+}
+
+function toUsage(model: string, u: Anthropic.Beta.BetaUsage): AnalysisUsage {
+  return {
+    model,
+    inputTokens: u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0),
+    outputTokens: u.output_tokens,
+    costUsd: estimateCost(model, u),
+  };
+}
+
+export function addUsage(a: AnalysisUsage | null, b: AnalysisUsage): AnalysisUsage {
+  if (!a) return b;
+  return {
+    model: b.model,
+    inputTokens: a.inputTokens + b.inputTokens,
+    outputTokens: a.outputTokens + b.outputTokens,
+    costUsd: a.costUsd !== undefined && b.costUsd !== undefined ? a.costUsd + b.costUsd : undefined,
+  };
 }
 
 /**
@@ -174,9 +197,7 @@ export async function callClaudeStructured(
   const client = createClient(input.apiKey);
   const option = getClaudeModel(input.model);
 
-  const request = () =>
-    client.beta.messages.create(
-      {
+  const body: Anthropic.Beta.MessageCreateParamsNonStreaming = {
         model: option.id,
         max_tokens: input.maxTokens ?? 8000,
         // Refusal fallback: if a safety check declines, the API retries on a suitable model.
@@ -186,10 +207,25 @@ export async function callClaudeStructured(
           format: { type: 'json_schema', schema: input.schema },
         },
         system: input.system,
-        messages: [{ role: 'user', content: input.content }],
-      },
-      { signal },
-    );
+        messages: [{ role: 'user' as const, content: input.content }],
+      };
+
+  let total: AnalysisUsage | null = null;
+  const request = async () => {
+    let response: Anthropic.Beta.BetaMessage;
+    if (input.onText) {
+      const onText = input.onText;
+      const stream = client.beta.messages.stream(body, { signal });
+      stream.on('text', (_delta, snapshot) => onText(snapshot));
+      response = await stream.finalMessage();
+    } else {
+      response = await client.beta.messages.create(body, { signal });
+    }
+    const usage = toUsage(response.model, response.usage);
+    total = addUsage(total, usage);
+    input.onUsage?.(usage);
+    return response;
+  };
 
   try {
     let response = await request();
@@ -215,27 +251,20 @@ export async function callClaudeStructured(
       throw new AnalysisError(`Claude hat keine lesbare ${input.what} geliefert. Bitte versuche es erneut.`, 'output');
     }
 
-    return {
-      raw,
-      model: response.model,
-      usage: {
-        model: response.model,
-        inputTokens:
-          response.usage.input_tokens +
-          (response.usage.cache_creation_input_tokens ?? 0) +
-          (response.usage.cache_read_input_tokens ?? 0),
-        outputTokens: response.usage.output_tokens,
-        costUsd: estimateCost(response.model, response.usage),
-      },
-    };
+    return { raw, model: response.model, usage: total! };
   } catch (e) {
     throw toAnalysisError(e);
   }
 }
 
-export async function analyzeWithClaude(input: ClaudeAnalyzeInput, signal?: AbortSignal): Promise<ClaudeAnalyzeResult> {
+export async function analyzeWithClaude(
+  input: ClaudeAnalyzeInput,
+  signal?: AbortSignal,
+  onUsage?: (usage: AnalysisUsage) => void,
+): Promise<ClaudeAnalyzeResult> {
   const { raw, model, usage } = await callClaudeStructured(
     {
+      onUsage,
       apiKey: input.apiKey,
       model: input.model,
       system: SYSTEM_PROMPT,

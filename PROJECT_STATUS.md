@@ -254,6 +254,15 @@ Die folgende Gewichtung war der ursprüngliche Entwurf für einen eigenen Algori
 - [x] **Verlauf** und „Letzte Analysen“ auf der Startseite zeigen gespeicherte Analysen; „Alle Analysen löschen“ in den Einstellungen funktioniert
 - [x] Texte angepasst: Die App sagt jetzt ehrlich, dass eine verkleinerte Kopie des Fotos zur Analyse an Anthropic geht
 
+### Schneller, Navigation, Kostenprotokoll (27.12., Wünsche nach dem 2. Test)
+
+- [x] **Schnellere Songsuche:** Claudes Antwort wird gestreamt. Jeder Vorschlag wird nachgeschlagen, sobald er da ist – während Claude noch schreibt. Claude schlägt gleich 20 statt 15 vor, damit Nachfragen selten nötig sind (max. 1 Nachfrage). Es werden nur so viele Songs geprüft, wie noch gebraucht werden (+2), damit iTunes’ Limit reicht.
+- [x] **Deezer als zweite Datenbank** (kostenlos, ohne Konto, ca. 50 Suchen / 5 s, im Browser per JSONP). Ein Song gilt als „nicht gefunden“, wenn iTunes und Deezer ihn nicht kennen – das geht schnell. MusicBrainz (1 Suche/s) nur noch, wenn Deezer nicht erreichbar ist. Das war der Hauptgrund für lange Wartezeiten bei vielen nicht gefundenen Songs.
+- [x] **Navigation:** Nach der Analyse werden Upload- und Wirkungs-Bildschirm geschlossen (`router.dismissAll()` + `push`), „Zurück“ führt direkt zum Start. Zusätzlich ein Haus-Knopf „Zum Start“ auf Analyse- und Song-Bildschirm.
+- [x] **Verbrauch & Kostenprotokoll** (Einstellungen → Verbrauch): Summe aller Claude-Anfragen von SCENIQ, optional mit eingegebenem Guthaben (→ „noch ca. X $ übrig“), Protokoll pro Foto (Bildanalyse, Songsuche mit Anzahl Anfragen, Modell, Datum), Zähler zurücksetzen, Link zu platform.claude.com. Neue Sammlung `usage` (IndexedDB-Version 2), jede abgerechnete Antwort wird geloggt, auch ein verworfener Wiederholungsversuch; ältere Analysen einmalig nachgetragen. Bleibt beim Löschen von Analysen erhalten.
+- Geprüft (simuliert, inkl. gestreamter Claude-Antwort): 10 Songs in einer Anfrage; mit 18 erfundenen Vorschlägen → 1 Nachfrage → 10 Songs; Zurück/Zum Start landen auf dem Start; Verbrauch zeigt Summe, Rest und Protokoll; keine Laufzeitfehler.
+- **Offen:** Song direkt in Spotify abspielen – wartet auf Entscheidung des Nutzers (siehe O16).
+
 ### Korrekturen nach dem ersten echten Song-Test (27.12.)
 
 Rückmeldung des Nutzers: Analyse gut. Aber (1) „In Spotify öffnen“ öffnete in der Home-Bildschirm-App ein weißes Browserfenster, das beim Zurückkommen weggeklickt werden musste; (2) einmal wurden 13 von 15 Vorschlägen nicht gefunden → nur 2 Songs; (3) „Geheimtipps“ soll im Profil „Niche“ heißen.
@@ -312,6 +321,8 @@ Rückmeldung des Nutzers: Analyse gut. Aber (1) „In Spotify öffnen“ öffnet
 | O12 | Claude kennt Songs nur bis zu seinem Wissensstand; ganz neue Releases fehlen. Sehr unbekannte Geheimtipps werden öfter nicht gefunden und aussortiert. | Weniger Treffer bei „Geheimtipps“. | Anzahl aussortierter Songs steht unter der Liste. |
 | O14 | Der direkte Spotify-App-Link (`spotify:search:`) ist auf echten Handys ungetestet. Ältere Berichte im Spotify-Forum sagen, dass Such-Links nicht immer funktionieren. | Falls Spotify zwar aufgeht, aber nicht sucht: nächster Schritt wäre, den genauen Song-Link über einen Dienst wie song.link zu holen. | Nutzer testet. |
 | O15 | Ursache für „13 von 15 nicht gefunden“ beim ersten Test unklar (erfundene Songs, Niche-Profil, Sperre von iTunes oder zu strenger Abgleich). | – | Mit „Aussortierte anzeigen“ beim nächsten Test prüfen. |
+| O16 | **Song in Spotify direkt abspielen** geht ohne Spotify-Anmeldung nicht zuverlässig. Optionen: (A) genauen Song-Link über song.link holen → Spotify öffnet den Song, Abspielen ein Tipp; (B) „Mit Spotify verbinden“ (Spotify-Entwickler-App, Login, Premium) → SCENIQ startet den Song auf dem Handy. | Entscheidung des Nutzers nötig. | – |
+| O17 | Deezer (JSONP) und Streaming der Claude-Antwort im echten Browser ungetestet. | Fällt Deezer aus, übernimmt MusicBrainz (langsamer). | Nutzer testet. |
 | O13 | Der Abgleich ist absichtlich streng (Titel + Hauptkünstler). Bei ungewöhnlichen Schreibweisen kann ein echter Song aussortiert werden. | Gelegentlich 8–9 statt 10 Songs. | Beobachten. |
 | O9 | Die Anleitung in den Einstellungen nennt Menüpunkte von platform.claude.com („Billing“, „API Keys“) aus dem Gedächtnis. | Bezeichnungen können leicht abweichen. | Nutzer meldet, falls etwas anders heißt. |
 | O6 | Native App-Icons/Splash (für eine spätere Store-App) sind noch Expo-Standard. | Betrifft nur native Builds. | Phase 6. |

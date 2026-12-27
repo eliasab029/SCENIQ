@@ -10,9 +10,9 @@
  * favorites, feedback and the music profile are built on top of this in Phase 3.
  */
 
-export type Collection = 'analyses' | 'favorites' | 'feedback' | 'profile';
+export type Collection = 'analyses' | 'favorites' | 'feedback' | 'profile' | 'usage';
 
-export const COLLECTIONS: Collection[] = ['analyses', 'favorites', 'feedback', 'profile'];
+export const COLLECTIONS: Collection[] = ['analyses', 'favorites', 'feedback', 'profile', 'usage'];
 
 export interface StoreInfo {
   engine: 'IndexedDB' | 'SQLite';

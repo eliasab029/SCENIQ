@@ -11,11 +11,14 @@ export interface AppSettings {
   /** The user's own Anthropic API key. Stored only on this device, never in code or repo. */
   claudeApiKey: string;
   claudeModel: ClaudeModelId;
+  /** What the user topped up at Anthropic (in $), to show an estimate of what's left. Optional. */
+  creditBudgetUsd: number | null;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
   claudeApiKey: '',
   claudeModel: DEFAULT_CLAUDE_MODEL,
+  creditBudgetUsd: null,
 };
 
 const STORAGE_KEY = 'sceniq.settings.v2';
@@ -40,6 +43,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setSettings({
           claudeApiKey: typeof saved.claudeApiKey === 'string' ? saved.claudeApiKey : '',
           claudeModel: getClaudeModel(saved.claudeModel).id,
+          creditBudgetUsd:
+            typeof saved.creditBudgetUsd === 'number' && saved.creditBudgetUsd > 0 ? saved.creditBudgetUsd : null,
         });
       })
       .catch(() => {

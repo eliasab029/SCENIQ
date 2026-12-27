@@ -9,7 +9,7 @@ export * from './types';
  * Schema changes: bump DB_VERSION and handle the new version in onupgradeneeded.
  */
 const DB_NAME = 'sceniq';
-const DB_VERSION = 1;
+const DB_VERSION = 2; // 2: + usage (27.12.)
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 

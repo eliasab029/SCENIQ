@@ -5,8 +5,9 @@ import { normalizeForKey, type VerificationSource } from './types';
 /**
  * Confirms that a song suggested by Claude really exists, using free public music databases
  * (no account, no key):
- *   1. iTunes Search API – huge catalog, gives cover art and release year
- *   2. MusicBrainz – open music database, backup if iTunes doesn't find it or is unavailable
+ *   1. iTunes Search API – huge catalog, gives cover art, release year and genre (≈20 searches/min)
+ *   2. Deezer – second catalog, fast (≈50 searches per 5 s), when iTunes doesn't know the song
+ *   3. MusicBrainz – open database, only if the other two can't be reached (slow: 1 search/s)
  *
  * Returns the song's data as the database knows it, or null if it can't be confirmed.
  */
@@ -94,7 +95,8 @@ function jsonp<T>(url: string, signal?: AbortSignal): Promise<T> {
     const w = window as unknown as Record<string, unknown>;
     const cleanup = () => {
       clearTimeout(timer);
-      delete w[cb];
+      // A cancelled answer may still arrive later: swallow it instead of throwing.
+      w[cb] = () => delete w[cb];
       script.remove();
       signal?.removeEventListener('abort', onAbort);
     };
@@ -161,6 +163,51 @@ async function verifyWithItunes(q: SongQuery, signal?: AbortSignal): Promise<Ver
 }
 
 // ---------------------------------------------------------------------------
+// Deezer (no CORS headers → JSONP in the browser)
+// ---------------------------------------------------------------------------
+
+interface DeezerTrack {
+  title?: string;
+  title_short?: string;
+  artist?: { name?: string };
+  album?: { title?: string; cover_medium?: string };
+}
+
+async function deezerSearch(q: string, signal?: AbortSignal): Promise<DeezerTrack[]> {
+  const url = `https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=10`;
+  const data =
+    Platform.OS === 'web'
+      ? await jsonp<{ data?: DeezerTrack[]; error?: unknown }>(`${url}&output=jsonp`, signal)
+      : ((await (await fetch(url, { signal })).json()) as { data?: DeezerTrack[]; error?: unknown });
+  if (data.error) throw new Error('Deezer-Fehler');
+  return data.data ?? [];
+}
+
+async function verifyWithDeezer(q: SongQuery, signal?: AbortSignal): Promise<VerifiedTrack | null> {
+  const pick = (list: DeezerTrack[]) =>
+    list.find(
+      (r) =>
+        r.artist?.name &&
+        (r.title_short || r.title) &&
+        titlesMatch(q.title, r.title_short || r.title!) &&
+        artistsMatch(q.artist, r.artist.name),
+    );
+  const strip = (s: string) => s.replace(/"/g, '');
+  // Exact field search first, then a plain search (finds slightly different spellings).
+  const hit =
+    pick(await deezerSearch(`artist:"${strip(q.artist)}" track:"${strip(q.title)}"`, signal)) ??
+    pick(await deezerSearch(`${q.artist} ${q.title}`, signal));
+  if (!hit?.artist?.name) return null;
+  return {
+    title: displayTitle(hit.title_short || hit.title || q.title),
+    artist: hit.artist.name,
+    album: hit.album?.title,
+    artworkUrl: hit.album?.cover_medium,
+    source: 'deezer',
+  };
+}
+
+// ---------------------------------------------------------------------------
 // MusicBrainz (max. 1 request per second, see their API rules)
 // ---------------------------------------------------------------------------
 
@@ -174,8 +221,10 @@ interface MbRecording {
 let mbQueue: Promise<unknown> = Promise.resolve();
 let mbLast = 0;
 
-function mbThrottled<T>(task: () => Promise<T>): Promise<T> {
+function mbThrottled<T>(task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
   const run = mbQueue.then(async () => {
+    // Cancelled while waiting in line: give the slot to the next one.
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     const wait = mbLast + 1100 - Date.now();
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     mbLast = Date.now();
@@ -194,7 +243,7 @@ async function verifyWithMusicBrainz(q: SongQuery, signal?: AbortSignal): Promis
     const res = await fetch(url, { signal, headers: { Accept: 'application/json' } });
     if (!res.ok) throw new Error(`MusicBrainz ${res.status}`);
     return (await res.json()) as { recordings?: MbRecording[] };
-  });
+  }, signal);
   for (const r of data.recordings ?? []) {
     const artist = (r['artist-credit'] ?? []).map((c) => `${c.name ?? ''}${c.joinphrase ?? ''}`).join('').trim();
     if (!r.title || !artist || !titlesMatch(q.title, r.title) || !artistsMatch(q.artist, artist)) continue;
@@ -224,29 +273,35 @@ export type VerifyResult =
   | { status: 'not_found' }
   | { status: 'unchecked' };
 
-export interface VerifyOptions {
-  signal?: AbortSignal;
-  onProgress?: (done: number, total: number) => void;
+/** Runs one lookup: the track, null = database answered "unknown", 'error' = not reachable. */
+async function ask(
+  lookup: (q: SongQuery, signal?: AbortSignal) => Promise<VerifiedTrack | null>,
+  q: SongQuery,
+  signal?: AbortSignal,
+): Promise<VerifiedTrack | null | 'error'> {
+  try {
+    return await lookup(q, signal);
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    return 'error';
+  }
 }
 
 async function verifyOne(q: SongQuery, signal?: AbortSignal): Promise<VerifyResult> {
-  let answered = false;
-  if (itunesAvailable()) {
-    try {
-      const t = await verifyWithItunes(q, signal);
-      if (t) return { status: 'found', track: t };
-      answered = true;
-    } catch (e) {
-      if (signal?.aborted) throw e;
-    }
+  const itunes = itunesAvailable() ? await ask(verifyWithItunes, q, signal) : 'error';
+  if (itunes && itunes !== 'error') return { status: 'found', track: itunes };
+
+  const deezer = await ask(verifyWithDeezer, q, signal);
+  if (deezer && deezer !== 'error') return { status: 'found', track: deezer };
+
+  // Both catalogs answered "unknown" → not found, quickly. MusicBrainz (1 search/s) only as a
+  // last resort when Deezer couldn't be reached.
+  let mb: VerifiedTrack | null | 'error' = 'error';
+  if (deezer === 'error') {
+    mb = await ask(verifyWithMusicBrainz, q, signal);
+    if (mb && mb !== 'error') return { status: 'found', track: mb };
   }
-  try {
-    const t = await verifyWithMusicBrainz(q, signal);
-    if (t) return { status: 'found', track: t };
-    answered = true;
-  } catch (e) {
-    if (signal?.aborted) throw e;
-  }
+  const answered = itunes === null || deezer === null || mb === null;
   return answered ? { status: 'not_found' } : { status: 'unchecked' };
 }
 
@@ -260,28 +315,49 @@ const sleep = (ms: number, signal?: AbortSignal) =>
   });
 
 /**
- * Verifies all queries (iTunes 2 at a time within its rate limit, MusicBrainz as backup).
- * Songs that could not be checked at all are retried once after a short pause.
- * Result array has the same order as the input.
+ * Checks songs as they come in (3 at a time, within iTunes' rate limit, MusicBrainz as backup).
+ * The same song is only looked up once. Songs that could not be checked at all are retried once
+ * after a short pause. Call `stop()` when enough songs are confirmed – pending lookups are dropped.
  */
-export async function verifySongs(queries: SongQuery[], { signal, onProgress }: VerifyOptions = {}) {
-  const results: VerifyResult[] = new Array(queries.length).fill({ status: 'unchecked' });
-  let done = 0;
-  let next = 0;
+export function createVerifier(parentSignal?: AbortSignal) {
+  const controller = new AbortController();
+  const signal = controller.signal;
+  parentSignal?.addEventListener('abort', () => controller.abort());
+  const cache = new Map<string, Promise<VerifyResult>>();
+  const waiting: (() => void)[] = [];
+  let active = 0;
 
-  async function worker() {
-    while (next < queries.length) {
-      const i = next++;
-      results[i] = await verifyOne(queries[i], signal);
-      onProgress?.(++done, queries.length);
+  async function slot<T>(task: () => Promise<T>): Promise<T> {
+    if (active >= 3) await new Promise<void>((r) => waiting.push(r));
+    active++;
+    try {
+      if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      return await task();
+    } finally {
+      active--;
+      waiting.shift()?.();
     }
   }
-  await Promise.all([worker(), worker()]);
 
-  const retry = results.flatMap((r, i) => (r.status === 'unchecked' ? [i] : []));
-  if (retry.length) {
-    await sleep(2500, signal);
-    for (const i of retry) results[i] = await verifyOne(queries[i], signal);
+  async function run(q: SongQuery): Promise<VerifyResult> {
+    let r = await slot(() => verifyOne(q, signal));
+    if (r.status === 'unchecked') {
+      await sleep(2500, signal);
+      r = await slot(() => verifyOne(q, signal));
+    }
+    return r;
   }
-  return results;
+
+  return {
+    check(key: string, q: SongQuery): Promise<VerifyResult> {
+      let p = cache.get(key);
+      if (!p) {
+        p = run(q);
+        p.catch(() => {}); // observed later (or never, after stop)
+        cache.set(key, p);
+      }
+      return p;
+    },
+    stop: () => controller.abort(),
+  };
 }

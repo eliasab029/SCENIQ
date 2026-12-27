@@ -15,6 +15,7 @@ import {
   Screen,
   ScreenHeader,
   StatusPill,
+  goHome,
 } from '@/components/ui';
 import { formatUsd, modelDisplayName } from '@/features/analysis/claude';
 import { analysisRepository, useAnalysis, type AnalysisRecord } from '@/features/analysis/repository';
@@ -123,6 +124,7 @@ function AnalysisDetail({ record }: { record: AnalysisRecord }) {
             <View style={styles.headerActions}>
               <IconButton icon="edit-2" accessibilityLabel="Analyse korrigieren" onPress={startEdit} />
               <IconButton icon="trash-2" accessibilityLabel="Analyse löschen" onPress={remove} />
+              <IconButton icon="home" accessibilityLabel="Zum Start" onPress={goHome} />
             </View>
           )
         }

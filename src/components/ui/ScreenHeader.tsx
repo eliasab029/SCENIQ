@@ -14,10 +14,18 @@ export type ScreenHeaderProps = {
   trailing?: ReactNode;
   /** Custom handler for the leading button (defaults to navigating back) */
   onLeadingPress?: () => void;
+  /** Shows a house button on the right that jumps straight back to the start screen */
+  homeButton?: boolean;
 };
 
+/** Closes every screen on top of the tabs and shows the start tab. */
+export function goHome() {
+  if (router.canDismiss()) router.dismissAll();
+  router.navigate('/');
+}
+
 /** Compact header for stack screens (we don't use the native header to keep full design control). */
-export function ScreenHeader({ title, leading = 'back', trailing, onLeadingPress }: ScreenHeaderProps) {
+export function ScreenHeader({ title, leading = 'back', trailing, onLeadingPress, homeButton }: ScreenHeaderProps) {
   const goBack = onLeadingPress ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
 
   return (
@@ -38,7 +46,10 @@ export function ScreenHeader({ title, leading = 'back', trailing, onLeadingPress
       ) : (
         <View style={styles.title} />
       )}
-      <View style={[styles.side, styles.right]}>{trailing}</View>
+      <View style={[styles.side, styles.right]}>
+        {trailing ??
+          (homeButton ? <IconButton icon="home" onPress={goHome} accessibilityLabel="Zum Start" /> : null)}
+      </View>
     </View>
   );
 }

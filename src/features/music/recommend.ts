@@ -1,16 +1,17 @@
-import { callClaudeStructured, type AnalysisUsage, type ClaudeModelId } from '@/features/analysis/claude';
+import { addUsage, callClaudeStructured, type AnalysisUsage, type ClaudeModelId } from '@/features/analysis/claude';
 import type { AnalysisRecord } from '@/features/analysis/repository';
 import { getEffect } from '@/features/effects/effects';
 import { DECADE_OPTIONS } from '@/features/profile/options';
 import type { FeedbackEntry, MusicProfile } from '@/features/profile/types';
 
 import { APPROACH_IDS, APPROACHES, songKey, type Approach, type RecommendationSet, type RecommendedSong } from './types';
-import { verifySongs } from './verify';
+import { createSongStreamParser } from './streamParse';
+import { createVerifier } from './verify';
 
-const FIRST_ROUND = 15;
+const FIRST_ROUND = 20;
 const TARGET = 10;
-/** 1 first request + up to 2 refills when too many suggestions can't be found */
-const MAX_ROUNDS = 3;
+/** 1 first request + 1 refill if too many suggestions can't be found */
+const MAX_ROUNDS = 2;
 
 const SYSTEM_PROMPT = `Du bist der Music Supervisor der App SCENIQ. Du wählst Songs für eine Instagram-Story aus – passend zum Foto, zur gewünschten Wirkung und zum persönlichen Musikgeschmack der Person.
 
@@ -22,7 +23,7 @@ Regeln für die Songs:
 - Höchstens ein Song pro Künstler. Keine Karaoke-, Cover- oder Kinderversionen.
 - Genres, die die Person nicht mag, und Songs mit "Gefällt mir nicht" kommen nie vor. "Nicht mein Stil" heißt: diese Richtung meiden. "Mehr davon" heißt: diese Richtung stärker gewichten. Songs aus "Kürzlich gezeigt" nicht wiederholen.
 - Lieblingskünstler sind Orientierung, nicht Pflicht: höchstens zwei Songs von Lieblingskünstlern, der Rest ähnlich oder passend.
-- Verteile die Vorschläge auf die fünf Ansätze (bei 15 Vorschlägen jeden mindestens zweimal):
+- Verteile die Vorschläge auf die fünf Ansätze (bei 20 Vorschlägen jeden mindestens dreimal):
   perfect = passt zu Bild, Wirkung und Geschmack zugleich
   aesthetic = passt vor allem zum Look (Farben, Licht, Stil)
   emotional = passt vor allem zum Gefühl des Moments
@@ -145,9 +146,14 @@ function parseSuggestions(raw: unknown): RawSuggestion[] {
   });
 }
 
-export type RecommendProgress =
-  | { step: 'asking'; round: number; found: number }
-  | { step: 'verifying'; round: number; done: number; total: number; found: number };
+export interface RecommendProgress {
+  /** 1 = first request, 2 = refill */
+  round: number;
+  /** asking = Claude is still writing, verifying = only lookups left */
+  phase: 'asking' | 'verifying';
+  suggested: number;
+  confirmed: number;
+}
 
 function refillText(chosen: RecommendedSong[], notFound: RawSuggestion[], count: number): string {
   const parts = [
@@ -167,16 +173,13 @@ function refillText(chosen: RecommendedSong[], notFound: RawSuggestion[], count:
   return parts.join('\n');
 }
 
-function addUsage(a: AnalysisUsage | null, b: AnalysisUsage): AnalysisUsage {
-  if (!a) return b;
-  return {
-    model: b.model,
-    inputTokens: a.inputTokens + b.inputTokens,
-    outputTokens: a.outputTokens + b.outputTokens,
-    costUsd: a.costUsd !== undefined && b.costUsd !== undefined ? a.costUsd + b.costUsd : undefined,
-  };
-}
-
+/**
+ * Flow (built for speed):
+ * 1. Claude writes 20 suggestions; the answer is streamed.
+ * 2. Every suggestion is looked up as soon as it has arrived – while Claude is still writing.
+ * 3. The first 10 confirmed songs (in Claude's order) are kept; lookups still pending are dropped.
+ * 4. Only if fewer than 10 are confirmed, Claude is asked once more for the next best.
+ */
 export async function recommendSongs(
   input: {
     apiKey: string;
@@ -186,6 +189,8 @@ export async function recommendSongs(
     feedback: FeedbackEntry[];
     /** "Artist – Title" of songs shown for other photos recently */
     recentlyShown: string[];
+    /** Every billed Claude response, for the cost log */
+    onUsage?: (usage: AnalysisUsage) => void;
   },
   onProgress?: (p: RecommendProgress) => void,
   signal?: AbortSignal,
@@ -201,65 +206,117 @@ export async function recommendSongs(
   let usage: AnalysisUsage | null = null;
   let rounds = 0;
 
+  /** Unwanted before any lookup: disliked, artist already chosen, already tried. */
+  const tried = new Set<string>();
+  const unwanted = (s: RawSuggestion) => {
+    const key = songKey(s.artist, s.title);
+    return blocked.has(key) || seenArtists.has(key.split('__')[0]) || seenKeys.has(key) || tried.has(key);
+  };
+
   while (songs.length < TARGET && rounds < MAX_ROUNDS) {
     rounds++;
     const round = rounds;
-    const missing = TARGET - songs.length;
-    const count = round === 1 ? FIRST_ROUND : Math.min(FIRST_ROUND, missing + 5);
-    onProgress?.({ step: 'asking', round, found: songs.length });
-
-    const text = round === 1 ? `${baseText}\n\nSchlage genau ${count} Songs vor.` : `${baseText}\n\n${refillText(songs, notFound, count)}`;
-    const res = await callClaudeStructured(
-      {
-        apiKey: input.apiKey,
-        model: input.model,
-        system: SYSTEM_PROMPT,
-        schema: SCHEMA,
-        what: 'Songsuche',
-        content: [{ type: 'text', text }],
-      },
-      signal,
-    );
-    usage = addUsage(usage, res.usage);
-
-    // Pre-filter what we already know is unwanted, before spending time on lookups.
-    const tried = new Set(notFound.map((n) => songKey(n.artist, n.title)));
-    const candidates = parseSuggestions(res.raw).filter((s) => {
-      const key = songKey(s.artist, s.title);
-      const artist = key.split('__')[0];
-      if (blocked.has(key) || seenArtists.has(artist) || seenKeys.has(key) || tried.has(key)) {
-        filteredCount++;
-        return false;
+    const count = round === 1 ? FIRST_ROUND : Math.min(FIRST_ROUND, TARGET - songs.length + 6);
+    const verifier = createVerifier(signal);
+    const parse = createSongStreamParser();
+    let suggested = 0;
+    let confirmedEarly = 0;
+    // Only look up as many as can still be needed (+2 spare), to stay within iTunes' rate limit.
+    // Each "not found" frees a place for the next suggestion.
+    const queued: RawSuggestion[] = [];
+    let open = 0;
+    const pump = () => {
+      while (queued.length && open < TARGET - songs.length + 2 - confirmedEarly) {
+        const s = queued.shift()!;
+        open++;
+        verifier
+          .check(songKey(s.artist, s.title), s)
+          .then((r) => {
+            open--;
+            if (r.status === 'found') {
+              confirmedEarly++;
+              progress('asking');
+            }
+            pump();
+          })
+          .catch(() => {});
       }
-      seenArtists.add(artist);
-      return true;
-    });
+    };
+    const progress = (phase: RecommendProgress['phase']) =>
+      onProgress?.({ round, phase, suggested, confirmed: songs.length + confirmedEarly });
+    progress('asking');
 
-    onProgress?.({ step: 'verifying', round, done: 0, total: candidates.length, found: songs.length });
-    const verified = await verifySongs(candidates, {
-      signal,
-      onProgress: (done, total) => onProgress?.({ step: 'verifying', round, done, total, found: songs.length }),
-    });
+    const text =
+      round === 1 ? `${baseText}\n\nSchlage genau ${count} Songs vor.` : `${baseText}\n\n${refillText(songs, notFound, count)}`;
 
-    let roundUnchecked = 0;
-    candidates.forEach((c, i) => {
-      const v = verified[i];
-      if (v.status === 'not_found') return void notFound.push(c);
-      if (v.status === 'unchecked') {
-        roundUnchecked++;
-        return void unchecked.push(c);
+    try {
+      const res = await callClaudeStructured(
+        {
+          apiKey: input.apiKey,
+          model: input.model,
+          system: SYSTEM_PROMPT,
+          schema: SCHEMA,
+          what: 'Songsuche',
+          content: [{ type: 'text', text }],
+          onUsage: input.onUsage,
+          // Start lookups while Claude is still writing.
+          onText: (snapshot) => {
+            for (const s of parseSuggestions({ songs: parse(snapshot) })) {
+              suggested++;
+              if (!unwanted(s)) queued.push(s);
+            }
+            pump();
+            progress('asking');
+          },
+        },
+        signal,
+      );
+      usage = addUsage(usage, res.usage);
+
+      // The complete answer decides; early lookups were only a head start.
+      const candidates = parseSuggestions(res.raw).filter((s) => {
+        if (unwanted(s)) {
+          filteredCount++;
+          return false;
+        }
+        seenArtists.add(songKey(s.artist, s.title).split('__')[0]);
+        return true;
+      });
+      queued.length = 0;
+      suggested = candidates.length;
+      confirmedEarly = 0;
+      progress('verifying');
+
+      let roundUnchecked = 0;
+      for (const [i, c] of candidates.entries()) {
+        if (songs.length >= TARGET) break;
+        // Keep a few lookups running ahead of the one we wait for.
+        for (const next of candidates.slice(i + 1, i + 1 + Math.min(TARGET - songs.length, 3)))
+          verifier.check(songKey(next.artist, next.title), next);
+        const key = songKey(c.artist, c.title);
+        tried.add(key);
+        const v = await verifier.check(key, c);
+        if (v.status === 'not_found') notFound.push(c);
+        else if (v.status === 'unchecked') {
+          roundUnchecked++;
+          unchecked.push(c);
+        } else {
+          const foundKey = songKey(v.track.artist, v.track.title);
+          if (blocked.has(foundKey) || seenKeys.has(foundKey)) filteredCount++;
+          else {
+            seenKeys.add(foundKey);
+            seenArtists.add(foundKey.split('__')[0]);
+            songs.push({ key: foundKey, ...v.track, approach: c.approach, reason: c.reason });
+          }
+        }
+        progress('verifying');
       }
-      const key = songKey(v.track.artist, v.track.title);
-      const artist = key.split('__')[0];
-      if (blocked.has(key) || seenKeys.has(key)) return void filteredCount++;
-      if (songs.length >= TARGET) return;
-      seenKeys.add(key);
-      seenArtists.add(artist);
-      songs.push({ key, ...v.track, approach: c.approach, reason: c.reason });
-    });
 
-    // The databases are unreachable – asking Claude again would only cost money.
-    if (candidates.length && roundUnchecked === candidates.length) break;
+      // The databases are unreachable – asking Claude again would only cost money.
+      if (candidates.length && roundUnchecked === candidates.length) break;
+    } finally {
+      verifier.stop();
+    }
   }
 
   if (!songs.length && unchecked.length && !notFound.length) {

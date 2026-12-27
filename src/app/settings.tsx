@@ -1,5 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 
@@ -17,9 +18,10 @@ import {
 } from '@/components/ui';
 import { useSettings } from '@/data/settings';
 import { getStoreStatus, store, type StoreStatus } from '@/data/store';
-import { AnalysisError, CLAUDE_MODELS, verifyApiKey } from '@/features/analysis/claude';
+import { AnalysisError, CLAUDE_MODELS, formatUsd, verifyApiKey } from '@/features/analysis/claude';
 import { analysisRepository, useAnalyses } from '@/features/analysis/repository';
 import { profileRepository, useFeedback, useProfile } from '@/features/profile/repository';
+import { useUsage } from '@/features/usage/repository';
 import { confirmAction } from '@/lib/confirm';
 import { haptics } from '@/lib/haptics';
 import { detectMobileOS, isInstalledWebApp } from '@/lib/pwa';
@@ -29,6 +31,7 @@ export default function SettingsScreen() {
   const [storage, setStorage] = useState<StoreStatus | null>(null);
   const showInstallHint = Platform.OS === 'web' && !isInstalledWebApp();
   const { records } = useAnalyses();
+  const usage = useUsage();
   const { profile } = useProfile();
   const feedback = useFeedback();
 
@@ -65,6 +68,18 @@ export default function SettingsScreen() {
         <SectionHeader title="Bild-KI · Claude" />
         <ApiKeyCard />
         <ModelPicker />
+        <Card padded={false}>
+          <ListRow
+            icon="bar-chart-2"
+            title="Verbrauch & Kostenprotokoll"
+            subtitle={
+              usage.loading
+                ? '…'
+                : `Bisher ca. ${formatUsd(usage.totalUsd)} · ${usage.groups.length} ${usage.groups.length === 1 ? 'Foto' : 'Fotos'}`
+            }
+            onPress={() => router.push('/usage')}
+          />
+        </Card>
       </View>
 
       {/* ---------- Lokale Daten ---------- */}

@@ -13,6 +13,7 @@ import { analysisRepository, useAnalysis, type AnalysisRecord } from '@/features
 import { recommendSongs, type RecommendProgress } from '@/features/music/recommend';
 import type { RecommendationSet } from '@/features/music/types';
 import { profileRepository, useFavorites, useFeedback } from '@/features/profile/repository';
+import { usageRepository } from '@/features/usage/repository';
 import { haptics } from '@/lib/haptics';
 import { colors, motion, radii, spacing } from '@/theme';
 
@@ -55,7 +56,7 @@ function Recommendations({ record }: { record: AnalysisRecord }) {
     if (!loaded || attempt === 0 || !settings.claudeApiKey) return;
     const controller = new AbortController();
     (async () => {
-      setRun({ state: 'running', progress: { step: 'asking', round: 1, found: 0 } });
+      setRun({ state: 'running', progress: { round: 1, phase: 'asking', suggested: 0, confirmed: 0 } });
       try {
         const [profile, feedback, recentlyShown] = await Promise.all([
           profileRepository.getProfile(),
@@ -64,7 +65,15 @@ function Recommendations({ record }: { record: AnalysisRecord }) {
         ]);
         if (controller.signal.aborted) return;
         const result = await recommendSongs(
-          { apiKey: settings.claudeApiKey, model: settings.claudeModel, record, profile, feedback, recentlyShown },
+          {
+            apiKey: settings.claudeApiKey,
+            model: settings.claudeModel,
+            record,
+            profile,
+            feedback,
+            recentlyShown,
+            onUsage: (usage) => usageRepository.log(record.id, 'songs', usage).catch(() => {}),
+          },
           (progress) => !controller.signal.aborted && setRun({ state: 'running', progress }),
           controller.signal,
         );
@@ -113,7 +122,7 @@ function Recommendations({ record }: { record: AnalysisRecord }) {
           </View>
         ) : null
       }>
-      <ScreenHeader title="Songs" />
+      <ScreenHeader title="Songs" homeButton />
 
       <View style={styles.hero}>
         <Image source={{ uri: record.thumbnail }} style={styles.thumb} contentFit="cover" />
@@ -206,24 +215,30 @@ function DroppedList({ set }: { set: RecommendationSet }) {
 
 function Progress({ progress }: { progress: RecommendProgress }) {
   const refill = progress.round > 1;
-  const text =
-    progress.step === 'asking'
-      ? refill
-        ? `Claude sucht Ersatz … (${progress.found} von 10 bestätigt)`
+  const { phase, suggested, confirmed } = progress;
+  const title = refill
+    ? 'Claude sucht Ersatz …'
+    : phase === 'asking'
+      ? suggested
+        ? 'Claude schlägt Songs vor …'
         : 'Claude sucht passende Songs …'
-      : `Songs werden geprüft … ${progress.done} von ${progress.total}`;
+      : 'Letzte Songs werden geprüft …';
+  const counts = suggested || confirmed ? `${suggested} vorgeschlagen · ${Math.min(confirmed, 10)} von 10 bestätigt` : null;
   return (
     <View style={styles.progress}>
       <ActivityIndicator color={colors.accent} />
       <AppText variant="heading" align="center">
-        {text}
+        {title}
       </AppText>
+      {counts ? (
+        <AppText variant="bodyMedium" tone="accent" align="center">
+          {counts}
+        </AppText>
+      ) : null}
       <AppText variant="callout" tone="tertiary" align="center">
-        {progress.step === 'asking'
-          ? refill
-            ? 'Einige Vorschläge gab es nicht in der Musikdatenbank – Claude schlägt die nächstbesten vor.'
-            : 'Auf Basis von Foto, Wirkung und deinem Musikprofil · meist 10–30 Sekunden'
-          : 'Jeder Vorschlag wird in einer Musikdatenbank nachgeschlagen, damit kein Song erfunden ist.'}
+        {refill
+          ? 'Einige Vorschläge gab es nicht in der Musikdatenbank – Claude schlägt die nächstbesten vor.'
+          : 'Jeder Vorschlag wird sofort in einer Musikdatenbank nachgeschlagen, während Claude noch schreibt.'}
       </AppText>
     </View>
   );

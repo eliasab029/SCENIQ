@@ -18,6 +18,7 @@ import { AnalysisError, analyzeWithClaude, getClaudeModel } from '@/features/ana
 import { draftStore, useAnalysisDraft } from '@/features/analysis/draft';
 import { prepareImage } from '@/features/analysis/prepareImage';
 import { analysisRepository, newAnalysisId } from '@/features/analysis/repository';
+import { usageRepository } from '@/features/usage/repository';
 import { haptics } from '@/lib/haptics';
 import { colors, motion, radii, spacing } from '@/theme';
 
@@ -56,6 +57,7 @@ export default function AnalyzeScreen() {
 
         setPhase({ step: 'analyzing' });
         const { effect, context } = draftStore.get();
+        const id = newAnalysisId();
         const result = await analyzeWithClaude(
           {
             apiKey,
@@ -66,10 +68,11 @@ export default function AnalyzeScreen() {
             context,
           },
           controller.signal,
+          // Every billed request goes into the cost log – also one whose result is unusable.
+          (usage) => usageRepository.log(id, 'analysis', usage).catch(() => {}),
         );
 
         setPhase({ step: 'saving' });
-        const id = newAnalysisId();
         await analysisRepository.save({
           id,
           createdAt: new Date().toISOString(),
@@ -83,7 +86,9 @@ export default function AnalyzeScreen() {
         });
         haptics.success();
         setPhase({ step: 'done' });
-        router.replace({ pathname: '/analysis/[id]', params: { id } });
+        // Upload and effect screens are done: "back" from the result goes straight to the menu.
+        router.dismissAll();
+        router.push({ pathname: '/analysis/[id]', params: { id } });
         draftStore.reset();
       } catch (e) {
         if (controller.signal.aborted) return;
