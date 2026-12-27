@@ -105,6 +105,7 @@ export default function UsageScreen() {
 function UsageRow({ group, record }: { group: UsageGroup; record?: AnalysisRecord }) {
   const analyses = group.entries.filter((e) => e.kind === 'analysis');
   const songs = group.entries.filter((e) => e.kind === 'songs');
+  const captions = group.entries.filter((e) => e.kind === 'captions');
   const sum = (list: typeof group.entries) => list.reduce((s, e) => s + (e.costUsd ?? 0), 0);
   const date = new Date(group.createdAt).toLocaleString('de-DE', {
     day: '2-digit',
@@ -117,6 +118,9 @@ function UsageRow({ group, record }: { group: UsageGroup; record?: AnalysisRecor
   const lines = [
     analyses.length ? `Bildanalyse${analyses.length > 1 ? ` ×${analyses.length}` : ''}: ${formatUsd(sum(analyses))}` : null,
     songs.length ? `Songsuche${songs.length > 1 ? ` (${songs.length} Anfragen)` : ''}: ${formatUsd(sum(songs))}` : null,
+    captions.length
+      ? `Bildunterschrift${captions.length > 1 ? ` (${captions.length} Anfragen)` : ''}: ${formatUsd(sum(captions))}`
+      : null,
   ].filter(Boolean);
 
   const content = (

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { store } from '@/data/store';
+import type { CaptionSet } from '@/features/captions/types';
 import type { EffectId } from '@/features/effects/effects';
 import type { RecommendationSet } from '@/features/music/types';
 
@@ -24,6 +25,8 @@ export interface AnalysisRecord {
   usage: AnalysisUsage;
   /** Latest song recommendations for this photo (Phase 5) */
   recommendations?: RecommendationSet;
+  /** Latest caption suggestions for this photo (added 27.12.) */
+  captions?: CaptionSet;
 }
 
 const listeners = new Set<() => void>();

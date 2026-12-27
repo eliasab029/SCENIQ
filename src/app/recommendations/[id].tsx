@@ -6,7 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { SongCard } from '@/components/music/SongCard';
-import { AppText, Button, EmptyState, Screen, ScreenHeader } from '@/components/ui';
+import { AppText, Button, Card, EmptyState, Screen, ScreenHeader } from '@/components/ui';
 import { useSettings } from '@/data/settings';
 import { AnalysisError, formatUsd, getClaudeModel } from '@/features/analysis/claude';
 import { analysisRepository, useAnalysis, type AnalysisRecord } from '@/features/analysis/repository';
@@ -154,6 +154,7 @@ function Recommendations({ record }: { record: AnalysisRecord }) {
           />
         ) : (
           <>
+            <CaptionEntry record={record} />
             <View style={styles.list}>
               {set.songs.map((song, i) => (
                 <Animated.View key={song.key} entering={FadeInDown.duration(motion.slow).delay(i * motion.stagger)}>
@@ -174,6 +175,28 @@ function Recommendations({ record }: { record: AnalysisRecord }) {
         )
       ) : null}
     </Screen>
+  );
+}
+
+/** Next step after the songs: caption suggestions for the story. */
+function CaptionEntry({ record }: { record: AnalysisRecord }) {
+  const has = !!record.captions;
+  return (
+    <Card
+      onPress={() => router.push({ pathname: '/captions/[id]', params: { id: record.id } })}
+      accessibilityLabel={has ? 'Bildunterschriften ansehen' : 'Bildunterschrift finden'}
+      style={styles.captionEntry}>
+      <View style={styles.captionIcon}>
+        <Feather name="type" size={18} color={colors.accent} />
+      </View>
+      <View style={styles.flex}>
+        <AppText variant="bodyMedium">{has ? 'Deine Bildunterschriften' : 'Noch eine Bildunterschrift?'}</AppText>
+        <AppText variant="caption" tone="tertiary">
+          {has ? `${record.captions!.captions.length} Vorschläge mit Farbe, Schrift und Position` : '5 Vorschläge mit Farbe, Schrift und Position'}
+        </AppText>
+      </View>
+      <Feather name="chevron-right" size={18} color={colors.textTertiary} />
+    </Card>
   );
 }
 
@@ -257,6 +280,15 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
   },
   list: { gap: spacing.md },
+  captionEntry: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  captionIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.md,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   dropped: { gap: spacing.xs, alignItems: 'center' },
   progress: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.huge },
   errorBox: {

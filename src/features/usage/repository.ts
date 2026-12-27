@@ -13,7 +13,7 @@ export interface UsageEntry {
   id: string;
   createdAt: string;
   analysisId: string;
-  kind: 'analysis' | 'songs';
+  kind: 'analysis' | 'songs' | 'captions';
   model: string;
   inputTokens: number;
   outputTokens: number;
@@ -50,6 +50,7 @@ async function doBackfill() {
     };
     if (r.usage) await add('analysis', r.usage, r.createdAt);
     if (r.recommendations?.usage) await add('songs', r.recommendations.usage, r.recommendations.createdAt);
+    if (r.captions?.usage) await add('captions', r.captions.usage, r.captions.createdAt);
   }
   await store.put<UsageMeta>('usage', META_ID, { id: META_ID, backfilled: true });
 }

@@ -1,7 +1,7 @@
 # SYMPIC – Projektstatus (früher SCENIQ)
 
 > **Für die nächste Session zuerst lesen.** Dieses Dokument ist die Übergabe zwischen Sessions.
-> Letzte Aktualisierung: **27.12.2026 – Redesign: neue Marke SYMPIC (Icon, Logo, dunkles warmes Design), Funktionen unverändert**
+> Letzte Aktualisierung: **27.12.2026 – Marke SYMPIC mit dem gewählten Icon · neu: Bildunterschriften für die Story**
 
 ---
 
@@ -299,6 +299,17 @@ Rückmeldung des Nutzers: Analyse gut. Aber (1) „In Spotify öffnen“ öffnet
 - Kompletter Ablauf im Browser im Handyformat mit **simulierter** Claude-Antwort (Playwright): Key speichern + prüfen → Foto → Wirkung + Anlass → Analyse → Ergebnis → korrigieren → Verlauf; Daten überstehen ein Neuladen; Fehlerfall „Key ungültig“. Die gesendete Anfrage wurde kontrolliert (Modell, Schema, Bild als JPEG, Wirkung/Anlass, Browser-Header, Fallback). Die Normalisierung fängt falsche Werte ab (Energie > 1, vertauschte BPM, unbekannte Schlagwörter, ungültige Farben). Keine Laufzeitfehler.
 - **Echter Test durch den Nutzer (27.12., Sonnet 5.6):** funktioniert, Analyse stimmt, ca. 1,5–2 Cent pro Foto. Ein Fall von Überinterpretation („Rave“) → Prompt angepasst.
 
+### Bildunterschriften (27.12., Wunsch des Nutzers)
+
+- Auf der Song-Seite oben: **„Noch eine Bildunterschrift?“** → Seite `captions/[id]`.
+- Auswahl: zu welchem Song (aus den Empfehlungen, Vorauswahl: Favorit oder Platz 1, oder „Ohne Song“), optionale Stichworte („z. B. Berlin, Sommer 26“), Sprache (Egal/Deutsch/Englisch).
+- **Ein** Claude-Aufruf (mit dem kleinen Vorschaubild, damit Claude freie Stellen erkennt) → genau 5 Vorschläge, je ein Ansatz: *Minimal, Poetisch, Persönlich, Locker & witzig, Mit Musikbezug*.
+- Jeder Vorschlag: Text, Textfarbe (Name + Hex), Schriftstil, Größe, Position im 9:16-Bild, ein Satz Begründung, Knopf **„Text kopieren“** (`expo-clipboard`) und eine **ungefähre Vorschau** (Foto im Story-Format mit dem Text an der vorgeschlagenen Stelle).
+- Regeln im Prompt: keine Liedzeilen zitieren (Urheberrecht, nicht prüfbar), keine erfundenen Orte/Namen/Daten (nur aus Stichworten, Anlass oder eindeutig im Bild), keine Hashtags, sparsam mit Emojis.
+- Startet nur auf Knopfdruck (keine Kosten nebenbei); das Ergebnis wird an der Analyse gespeichert (`AnalysisRecord.captions`), das Kostenprotokoll zeigt „Bildunterschrift“.
+- Code: `src/features/captions/` (types, generate), `src/components/captions/` (CaptionCard, StoryPreview).
+- Getestet mit simulierter Claude-Antwort (Ablauf, Anfrage enthält Bild/Song/Stichworte, 5 Karten, Kopieren, Kostenprotokoll) – mit echtem Claude noch nicht.
+
 ### Geprüft (17.11.)
 
 - `tsc` ✅ · `expo lint` ✅ · Export für Web, Android und iOS ✅
@@ -329,6 +340,8 @@ Rückmeldung des Nutzers: Analyse gut. Aber (1) „In Spotify öffnen“ öffnet
 | O15 | Ursache für „13 von 15 nicht gefunden“ beim ersten Test unklar (erfundene Songs, Niche-Profil, Sperre von iTunes oder zu strenger Abgleich). | – | Mit „Aussortierte anzeigen“ beim nächsten Test prüfen. |
 | O16 | ~~Song in Spotify direkt abspielen~~ | Entschieden 27.12.: **Suche bleibt** (spotify:search: öffnet die Spotify-App mit der Suche). Variante A (song.link) unmöglich – dessen kostenlose API wurde am 31.07.2026 abgeschaltet. Variante B (Spotify-Login, Premium, eigene Entwickler-App) vom Nutzer nicht gewünscht. | – |
 | O17 | Deezer (JSONP) und Streaming der Claude-Antwort im echten Browser ungetestet. | Fällt Deezer aus, übernimmt MusicBrainz (langsamer). | Nutzer testet. |
+| O18 | Bildunterschriften mit echtem Claude ungetestet (Qualität der Texte, Farbwahl, Position). | Prompt evtl. nachschärfen. | Nutzer testet. |
+| O19 | Die Vorschau nutzt App-Schriften, nicht die von Instagram; Instagram-Schriftnamen werden bewusst nicht genannt (nicht sicher prüfbar). | Vorschau ist „ungefähr“ beschriftet. | – |
 | O13 | Der Abgleich ist absichtlich streng (Titel + Hauptkünstler). Bei ungewöhnlichen Schreibweisen kann ein echter Song aussortiert werden. | Gelegentlich 8–9 statt 10 Songs. | Beobachten. |
 | O9 | Die Anleitung in den Einstellungen nennt Menüpunkte von platform.claude.com („Billing“, „API Keys“) aus dem Gedächtnis. | Bezeichnungen können leicht abweichen. | Nutzer meldet, falls etwas anders heißt. |
 | O6 | Native App-Icons/Splash (für eine spätere Store-App) sind noch Expo-Standard. | Betrifft nur native Builds. | Phase 6. |
@@ -343,6 +356,8 @@ Rückmeldung des Nutzers: Analyse gut. Aber (1) „In Spotify öffnen“ öffnet
 1. App neu öffnen (neue Version), ein Foto analysieren, auf **„Songs finden“** tippen und das Musikprofil ausfüllen.
 2. Zurückmelden: Kommen Songs? Wie viele wurden aussortiert (steht unter der Liste)? Passen sie? Öffnet „In Spotify öffnen“ die richtige Suche? Erscheinen Cover? Was steht bei den Kosten?
 3. Ein paar Feedback-Knöpfe drücken und „Neue Vorschläge“ ausprobieren.
+
+4. **Neu:** Auf der Song-Seite „Noch eine Bildunterschrift?“ öffnen, Song wählen, Stichworte eintragen, „5 Vorschläge erstellen“ – passen Texte, Farben, Positionen?
 
 ### Danach (wartet auf Freigabe)
 
