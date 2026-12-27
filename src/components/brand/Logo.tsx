@@ -5,9 +5,8 @@ import { AppText } from '@/components/ui/AppText';
 import { colors, typography } from '@/theme';
 
 /**
- * The SYMPIC mark: an angular "S" whose upper curl is a small rosé square (picture)
- * and whose lower curl steps down into three bars (sound). Same artwork as the app icon
- * (source: assets/images/sympic-icon.svg).
+ * The SYMPIC mark: the app icon (a folded-ribbon "S" in rosé and sand on ivory).
+ * Generated from assets/images/sympic-icon-source.png by scripts/sympic-icon.py.
  */
 export function LogoMark({ size = 32 }: { size?: number }) {
   return (

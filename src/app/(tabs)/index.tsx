@@ -1,4 +1,5 @@
 import { Feather } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -58,15 +59,14 @@ export default function HomeScreen() {
           scaleTo={0.98}
           style={[styles.heroCard, shadows.card]}>
           <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroGradient}>
-            {/* Quiet echo of the icon: a frame (picture) with the rosé square and three bars (sound) */}
-            <View pointerEvents="none" style={styles.motif}>
-              <View style={styles.motifSquare} />
-              <View style={styles.motifBars}>
-                {[1, 0.7, 0.4].map((h) => (
-                  <View key={h} style={[styles.motifBar, { height: 30 * h }]} />
-                ))}
-              </View>
-            </View>
+            {/* The ribbon "S" from the app icon as a quiet brand accent */}
+            <Image
+              source={require('../../../assets/images/logo-s.png')}
+              style={styles.motif}
+              contentFit="contain"
+              pointerEvents="none"
+              accessible={false}
+            />
             <View style={styles.heroIcon}>
               <Feather name="image" size={26} color={colors.text} />
             </View>
@@ -141,21 +141,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     overflow: 'hidden',
   },
-  motif: {
-    position: 'absolute',
-    right: spacing.xxl,
-    top: spacing.xxl,
-    width: 96,
-    height: 120,
-    borderRadius: radii.xs,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    padding: spacing.md,
-    justifyContent: 'space-between',
-  },
-  motifSquare: { alignSelf: 'flex-end', width: 18, height: 18, backgroundColor: colors.rose, opacity: 0.85 },
-  motifBars: { flexDirection: 'row', alignItems: 'flex-end', gap: 5, height: 30 },
-  motifBar: { width: 6, backgroundColor: colors.accent, opacity: 0.4 },
+  motif: { position: 'absolute', right: spacing.xxl, top: spacing.xxl, width: 79, height: 90, opacity: 0.9 },
   heroIcon: {
     width: 56,
     height: 56,

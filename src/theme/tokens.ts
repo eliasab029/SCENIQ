@@ -22,16 +22,16 @@ export const colors = {
   textTertiary: '#7A736B',
   textOnAccent: '#1B1815',
 
-  // Accent – sand / ivory from the app icon, used for actions and selection
-  accent: '#E4D3BA',
-  accentPressed: '#D3BFA2',
-  accentSoft: 'rgba(228,211,186,0.10)',
+  // Accent – the light peach-sand end of the icon's ribbon, used for actions and selection
+  accent: '#EBD5C3',
+  accentPressed: '#DAC0AC',
+  accentSoft: 'rgba(235,213,195,0.10)',
   /** Very soft warm light behind hero elements (no neon glow) */
-  accentGlow: 'rgba(228,211,186,0.07)',
+  accentGlow: 'rgba(235,213,195,0.07)',
 
-  // Second accent – the icon's rosé, for small highlights (picture square, approach labels)
-  rose: '#CFA196',
-  roseSoft: 'rgba(207,161,150,0.13)',
+  // Second accent – the icon's rosé, for small highlights (approach labels, favourite)
+  rose: '#C99A8C',
+  roseSoft: 'rgba(201,154,140,0.14)',
 
   // Status – muted, in the same warm family
   success: '#A9C2A3',
@@ -49,7 +49,7 @@ export const colors = {
 /** Gradients – only as a faint tonal shift, never as colour effect. */
 export const gradients = {
   hero: ['#221F1B', '#181614'] as const,
-  accent: ['#E4D3BA', '#E4D3BA'] as const,
+  accent: ['#EBD5C3', '#EBD5C3'] as const,
   fadeBottom: ['rgba(15,14,13,0)', 'rgba(15,14,13,0.95)'] as const,
 };
 

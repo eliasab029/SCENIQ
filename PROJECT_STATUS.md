@@ -148,7 +148,7 @@ Alle Werte in `src/theme/tokens.ts`. Komponenten verwenden **niemals** feste Far
 | Bereich | Festlegung |
 | --- | --- |
 | Hintergrund | warmes Schwarz `#0F0E0D` → Flächen `#181614` / `#211E1B` / gedrückt `#2B2723` (Anthrazit/Graphit) |
-| Akzent | Sand/Ivory `#E4D3BA` (Aktionen, Auswahl; Text darauf `#1B1815`) · Rosé `#CFA196` sparsam (Ansatz-Label, Favorit, Details) |
+| Akzent | Pfirsich-Sand `#EBD5C3` (helles Ende des Icon-Bands; Aktionen, Auswahl; Text darauf `#1B1815`) · Rosé `#C99A8C` sparsam (Ansatz-Label, Favorit, Details) |
 | Text | gebrochenes Weiß `#F3EEE7`, Grau `#B0A89E` / `#7A736B` |
 | Linien | warm, sehr zurückhaltend (`rgba(242,232,218,0.07 / 0.13)`) |
 | Status | gedämpft: Salbei, Sand, Terrakotta |
@@ -158,7 +158,7 @@ Alle Werte in `src/theme/tokens.ts`. Komponenten verwenden **niemals** feste Far
 | Radien | 6 · 8 · 12 · 16 · 22 (eher kantig, passend zum Icon); Pill nur für Status-Plaketten |
 | Tiefe | neutrale weiche Schatten, kein farbiges Leuchten |
 | Bewegung | 150/250/420 ms, Feder beim Antippen (0,97), im Browser dezentes Abblenden beim Überfahren (Hover, 0,86) |
-| App-Icon | kantiges „S“ in dunklem Graphit auf Ivory; oberer Bogen = Rosé-Quadrat (Bild), unterer Bogen = drei Balken (Klang). Quelle `assets/images/sympic-icon.svg`, Generator `scripts/sympic-icon.py`; PNGs für iOS/Android/PWA/Favicon und `assets/images/logo-mark.png` (In-App-Logo) |
+| App-Icon | **vom Nutzer gewählt (27.12.):** ein „S“ als gefaltetes Band in Rosé/Sand-Verlauf auf Ivory. Original: `assets/images/sympic-icon-source.png`; `scripts/sympic-icon.py` erzeugt daraus alle Größen (iOS/Android/PWA/Favicon/Splash), `logo-mark.png` (In-App-Logo) und `logo-s.png` (das S freigestellt, Deko auf der Startseite) |
 
 **Komponenten** (`src/components/ui`): `AppText`, `Button`, `IconButton` (optional `color`), `PressableScale`, `Card`, `Chip`, `TextField`, `ListRow`, `StatusPill`, `EmptyState`, `SectionHeader`, `Screen`, `ScreenHeader` (optional `homeButton`). Marke: `components/brand/Logo.tsx`.
 
