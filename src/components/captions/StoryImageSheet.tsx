@@ -10,6 +10,7 @@ import { photoRepository } from '@/features/analysis/photos';
 import { prepareStoryPhoto } from '@/features/analysis/prepareImage';
 import { renderStoryImage } from '@/features/captions/storyImage';
 import type { Caption } from '@/features/captions/types';
+import { canShareFile, downloadFile, shareFile } from '@/lib/files';
 import { haptics } from '@/lib/haptics';
 import { colors, layout, radii, spacing } from '@/theme';
 
@@ -71,27 +72,20 @@ export function StoryImageSheet({ analysisId, caption, onClose }: { analysisId: 
     }
   };
 
-  const canShare =
-    state.s === 'ready' && typeof navigator !== 'undefined' && !!navigator.canShare?.({ files: [state.file] });
+  const canShare = state.s === 'ready' && canShareFile(state.file);
 
   const share = async () => {
     if (state.s !== 'ready') return;
     try {
-      await navigator.share({ files: [state.file] });
-      haptics.success();
-    } catch (e) {
-      if ((e as Error)?.name !== 'AbortError') download();
+      if ((await shareFile(state.file)) === 'shared') haptics.success();
+    } catch {
+      download();
     }
   };
 
   const download = () => {
     if (state.s !== 'ready') return;
-    const a = document.createElement('a');
-    a.href = state.url;
-    a.download = FILE_NAME;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    downloadFile(state.file);
     haptics.success();
   };
 

@@ -28,6 +28,8 @@ export interface DocumentStore {
   put<T>(collection: Collection, id: string, value: T): Promise<void>;
   remove(collection: Collection, id: string): Promise<void>;
   list<T>(collection: Collection): Promise<T[]>;
+  /** All documents with their ids (for the backup) */
+  entries<T>(collection: Collection): Promise<{ id: string; value: T }[]>;
   clear(collection: Collection): Promise<void>;
   /** Opens the store and reports engine + persistence. Throws if storage is unavailable. */
   info(): Promise<StoreInfo>;

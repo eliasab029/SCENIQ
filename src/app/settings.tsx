@@ -94,6 +94,13 @@ export default function SettingsScreen() {
           />
           <View style={styles.divider} />
           <ListRow
+            icon="archive"
+            title="Sicherung"
+            subtitle="Daten als Datei sichern oder zurückholen"
+            onPress={() => router.push('/backup')}
+          />
+          <View style={styles.divider} />
+          <ListRow
             icon="rotate-ccw"
             title="Musikprofil zurücksetzen"
             subtitle={profile || feedback.entries.length ? 'Profil und gelerntes Feedback löschen' : 'Noch kein Profil'}

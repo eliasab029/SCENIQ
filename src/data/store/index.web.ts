@@ -83,6 +83,13 @@ export const store: DocumentStore = {
   async list<T>(collection: Collection) {
     return run<T[]>(collection, 'readonly', (os) => os.getAll());
   },
+  async entries<T>(collection: Collection) {
+    const [keys, values] = await Promise.all([
+      run<IDBValidKey[]>(collection, 'readonly', (os) => os.getAllKeys()),
+      run<T[]>(collection, 'readonly', (os) => os.getAll()),
+    ]);
+    return keys.map((k, i) => ({ id: String(k), value: values[i] }));
+  },
   async clear(collection: Collection) {
     await run(collection, 'readwrite', (os) => os.clear());
   },

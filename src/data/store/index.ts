@@ -77,6 +77,14 @@ export const store: DocumentStore = {
     );
     return rows.map((r) => JSON.parse(r.value_json) as T);
   },
+  async entries<T>(collection: Collection) {
+    const db = await openDb();
+    const rows = await db.getAllAsync<{ id: string; value_json: string }>(
+      'SELECT id, value_json FROM documents WHERE collection = ?',
+      collection,
+    );
+    return rows.map((r) => ({ id: r.id, value: JSON.parse(r.value_json) as T }));
+  },
   async clear(collection: Collection) {
     const db = await openDb();
     await db.runAsync('DELETE FROM documents WHERE collection = ?', collection);
